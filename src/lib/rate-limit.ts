@@ -36,7 +36,8 @@ if (typeof setInterval !== "undefined") {
 }
 
 export const LIMITS = {
-  auth: { limit: 10, windowMs: 15 * 60 * 1000 },
+  // AUTH_RATE_LIMIT lets test environments raise the per-IP cap.
+  auth: { limit: Number(process.env.AUTH_RATE_LIMIT) || 10, windowMs: 15 * 60 * 1000 },
   api: { limit: 300, windowMs: 60 * 1000 },
   ai: { limit: 20, windowMs: 60 * 1000 },
 } as const;

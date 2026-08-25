@@ -5,6 +5,7 @@ export default defineConfig({
   timeout: 90_000,
   expect: { timeout: 30_000 },
   fullyParallel: false,
+  workers: 1, // one prod server + SQLite: run serially for determinism
   retries: process.env.CI ? 1 : 0,
   reporter: "list",
   use: { baseURL: "http://localhost:3100", trace: "retain-on-failure" },
@@ -14,7 +15,7 @@ export default defineConfig({
     url: "http://localhost:3100",
     reuseExistingServer: false,
     timeout: 240_000,
-    env: { DATABASE_URL: "file:./prisma/e2e.db", NODE_ENV: "production" },
+    env: { DATABASE_URL: "file:./prisma/e2e.db", NODE_ENV: "production", AUTH_RATE_LIMIT: "1000" },
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },

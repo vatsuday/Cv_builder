@@ -1,9 +1,9 @@
 import { z } from "zod";
 
 // ---------- shared field helpers ----------
-const str = (max = 200) => z.string().trim().max(max);
+const str = (max = 200) => z.string().trim().max(max).default("");
 const req = (label: string, max = 200) => z.string().trim().min(1, `${label} is required`).max(max);
-const url = z.string().trim().max(500).refine((v) => v === "" || /^https?:\/\/\S+$/i.test(v), "Enter a valid URL starting with http(s)://");
+const url = z.string().trim().max(500).default("").refine((v) => v === "" || /^https?:\/\/\S+$/i.test(v), "Enter a valid URL starting with http(s)://");
 // Dates arrive as "YYYY-MM" (month input) or ISO; stored as Date. Empty -> null.
 export const monthDate = z
   .string()
