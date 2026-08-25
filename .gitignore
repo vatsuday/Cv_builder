@@ -48,3 +48,6 @@ playwright-report/
 test-results/
 *.db
 *.db-journal
+
+# keep the placeholder template tracked
+!.env.example
