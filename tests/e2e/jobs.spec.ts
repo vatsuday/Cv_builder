@@ -33,7 +33,7 @@ test.describe("job matcher", () => {
     expect(Number((await score.textContent())!.replace("%", ""))).toBeGreaterThanOrEqual(50);
     await expect(page.getByText("Best resume for this job")).toBeVisible();
     await expect(page.getByText("Best", { exact: true })).toBeVisible();
-    await expect(page.getByText("Next.js · required").or(page.getByText("Next.js"))).toBeVisible();
+    await expect(page.getByText("Next.js").first()).toBeVisible();
     await expect(page.getByText("Skills to learn")).toBeVisible();
 
     // History persists
