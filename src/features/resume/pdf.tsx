@@ -1,22 +1,35 @@
 import React from "react";
-import { Document, Page, Text, View, Link, StyleSheet, renderToBuffer } from "@react-pdf/renderer";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { Document, Page, Text, View, Link, Font, StyleSheet, renderToBuffer } from "@react-pdf/renderer";
 import type { ResumeData } from "./build";
 import type { TemplateId } from "./schemas";
 
 /* One document component, three visual templates. Text-based output = ATS readable.
-   Fonts: built-in Helvetica/Times (Latin script). Register a Unicode font before enabling non-Latin scripts. */
+   Fonts: Noto Sans (Latin, Greek, Cyrillic + wide symbol coverage) when public/fonts is present,
+   falling back to built-in Helvetica. Classic keeps Times for its serif look. */
 
-type Theme = { font: string; bold: string; accent: string; base: number; headerAlign: "left" | "center"; rule: boolean; sectionCase: "upper" | "none" };
+const FONT_DIR = path.join(process.cwd(), "public", "fonts");
+const hasNoto = existsSync(path.join(FONT_DIR, "NotoSans-Regular.ttf")) && existsSync(path.join(FONT_DIR, "NotoSans-Bold.ttf"));
+if (hasNoto) {
+  Font.register({ family: "Noto Sans", fonts: [{ src: path.join(FONT_DIR, "NotoSans-Regular.ttf") }, { src: path.join(FONT_DIR, "NotoSans-Bold.ttf"), fontWeight: "bold" }] });
+  Font.registerHyphenationCallback((w) => [w]); // no hyphenation: cleaner for ATS parsers
+}
+const SANS = hasNoto ? "Noto Sans" : "Helvetica";
+const SANS_BOLD = hasNoto ? "Noto Sans" : "Helvetica-Bold";
+
+type Theme = { font: string; bold: string; boldWeight?: "bold"; accent: string; base: number; headerAlign: "left" | "center"; rule: boolean; sectionCase: "upper" | "none" };
 
 function theme(template: TemplateId, accent: string, size: "small" | "normal" | "large"): Theme {
   const base = size === "small" ? 9.5 : size === "large" ? 11 : 10.25;
+  const bw = hasNoto ? ("bold" as const) : undefined;
   switch (template) {
     case "classic":
       return { font: "Times-Roman", bold: "Times-Bold", accent: "#111111", base: base + 0.5, headerAlign: "center", rule: true, sectionCase: "upper" };
     case "minimal":
-      return { font: "Helvetica", bold: "Helvetica-Bold", accent: "#111111", base, headerAlign: "left", rule: false, sectionCase: "none" };
+      return { font: SANS, bold: SANS_BOLD, boldWeight: bw, accent: "#111111", base, headerAlign: "left", rule: false, sectionCase: "none" };
     default:
-      return { font: "Helvetica", bold: "Helvetica-Bold", accent, base, headerAlign: "left", rule: true, sectionCase: "upper" };
+      return { font: SANS, bold: SANS_BOLD, boldWeight: bw, accent, base, headerAlign: "left", rule: true, sectionCase: "upper" };
   }
 }
 
@@ -28,14 +41,14 @@ function hostOf(url: string) {
 function styles(t: Theme) {
   return StyleSheet.create({
     page: { fontFamily: t.font, fontSize: t.base, lineHeight: 1.35, color: "#1a1a1a", paddingTop: 40, paddingBottom: 44, paddingHorizontal: 44 },
-    name: { fontFamily: t.bold, fontSize: t.base * 2.1, lineHeight: 1.2, marginBottom: 2, color: t.accent, textAlign: t.headerAlign },
+    name: { fontFamily: t.bold, fontWeight: t.boldWeight, fontSize: t.base * 2.1, lineHeight: 1.2, marginBottom: 2, color: t.accent, textAlign: t.headerAlign },
     headline: { fontSize: t.base * 1.1, marginTop: 2, textAlign: t.headerAlign, color: "#333" },
     contact: { marginTop: 4, textAlign: t.headerAlign, color: "#444", fontSize: t.base * 0.92 },
     section: { marginTop: 12 },
-    sectionTitle: { fontFamily: t.bold, fontSize: t.base * 1.15, color: t.accent, textTransform: t.sectionCase === "upper" ? "uppercase" : "none", letterSpacing: t.sectionCase === "upper" ? 0.8 : 0, paddingBottom: 2, marginBottom: 5, borderBottomWidth: t.rule ? 0.8 : 0, borderBottomColor: t.accent },
+    sectionTitle: { fontFamily: t.bold, fontWeight: t.boldWeight, fontSize: t.base * 1.15, color: t.accent, textTransform: t.sectionCase === "upper" ? "uppercase" : "none", letterSpacing: t.sectionCase === "upper" ? 0.8 : 0, paddingBottom: 2, marginBottom: 5, borderBottomWidth: t.rule ? 0.8 : 0, borderBottomColor: t.accent },
     item: { marginBottom: 6 },
     row: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
-    itemTitle: { fontFamily: t.bold, flexShrink: 1, paddingRight: 8 },
+    itemTitle: { fontFamily: t.bold, fontWeight: t.boldWeight, flexShrink: 1, paddingRight: 8 },
     date: { color: "#555", fontSize: t.base * 0.9, flexShrink: 0 },
     subtitle: { color: "#444", fontSize: t.base * 0.95 },
     desc: { marginTop: 1.5 },

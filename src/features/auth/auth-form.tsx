@@ -46,10 +46,11 @@ export function LoginForm({ oauth }: { oauth: { github: boolean; google: boolean
       <FormField label="Password" htmlFor="password" error={form.formState.errors.password?.message} required>
         <Input type="password" autoComplete="current-password" {...form.register("password")} />
       </FormField>
+      {params.get("reset") === "1" && !error && <Alert variant="success">Password updated. Sign in with your new password.</Alert>}
       <Button type="submit" className="w-full" loading={form.formState.isSubmitting}>Sign in</Button>
       <OAuthButtons oauth={oauth} next={next} />
       <p className="text-center text-sm text-muted-foreground">
-        New here? <Link href="/register" className="text-primary underline-offset-4 hover:underline">Create an account</Link>
+        <Link href="/forgot" className="text-primary underline-offset-4 hover:underline">Forgot password?</Link> · New here? <Link href="/register" className="text-primary underline-offset-4 hover:underline">Create an account</Link>
       </p>
     </form>
   );
