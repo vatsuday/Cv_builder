@@ -51,3 +51,4 @@ test-results/
 
 # keep the placeholder template tracked
 !.env.example
+storage/

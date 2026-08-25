@@ -1,6 +1,7 @@
 import type { FullProfile } from "@/features/profile/readiness";
 import { SECTIONS, type SectionKey } from "@/features/profile/sections";
 import type { ResumeConfig, ResumeSectionKey } from "./schemas";
+import type { ResumeContent } from "./content";
 
 /* Pure: profile + config -> render-ready ResumeData. No DB, no React. */
 
@@ -93,6 +94,35 @@ export function buildResumeData(profile: FullProfile, config: ResumeConfig): Res
     headline: (config.overrides.headline ?? b.headline).trim(),
     contact: [b.email, b.phone, [b.city, b.country].filter(Boolean).join(", ")].filter(Boolean),
     links,
+    sections,
+    config,
+  };
+}
+
+/** Render-ready data from the resume's own structured content (upload/editor path). */
+export function contentToResumeData(c: ResumeContent, config: ResumeConfig): ResumeData {
+  const typeToKey: Record<string, ResumeSectionKey> = { summary: "summary", experience: "experiences", education: "educations", projects: "projects", skills: "skills", certifications: "certifications", achievements: "achievements", languages: "languages", custom: "volunteering" };
+  const sections: ResumeSection[] = [];
+  for (const s of c.sections) {
+    const key = typeToKey[s.type] ?? "volunteering";
+    if (s.type === "summary" || (s.type === "custom" && s.items.length === 0)) {
+      if (s.text.trim()) sections.push({ key, title: s.title, items: [], summaryText: s.text.trim() });
+      continue;
+    }
+    if (s.type === "skills" || s.type === "languages") {
+      const tags = s.items.flatMap((i) => (i.tags.length ? i.tags : [i.title].filter(Boolean)));
+      if (tags.length) sections.push({ key, title: s.title, items: tags.map((t, i) => ({ id: `${s.id}-${i}`, title: t, subtitle: "", dateRange: "", description: "", bullets: [], tags: [] })) });
+      continue;
+    }
+    const items: ResumeItem[] = s.items.map((i) => ({ id: i.id, title: i.title, subtitle: [i.subtitle, i.location].filter(Boolean).join(" · "), dateRange: i.dateRange, description: i.description, bullets: i.bullets, tags: i.tags }));
+    if (items.length) sections.push({ key, title: s.title, items });
+  }
+  const h = c.header;
+  return {
+    name: h.name,
+    headline: config.overrides.headline ?? h.title,
+    contact: [h.email, h.phone, h.location].filter(Boolean),
+    links: h.links.map((url) => ({ label: url.replace(/^https?:\/\/(www\.)?/, "").split("/")[0], url: /^https?:/i.test(url) ? url : `https://${url}` })),
     sections,
     config,
   };

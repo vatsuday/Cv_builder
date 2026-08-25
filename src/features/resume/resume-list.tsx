@@ -17,6 +17,7 @@ import { Alert, Badge, EmptyState, PageHeader } from "@/components/ui/primitives
 import { apiJson, ApiClientError } from "@/lib/api-client";
 import { formatDate } from "@/lib/utils";
 import { createResumeSchema, TEMPLATES, type CreateResumeInput } from "./schemas";
+import { UploadDropzone } from "@/features/upload/upload-dropzone";
 
 export interface ResumeSummary { id: string; title: string; targetRole: string; templateId: string; createdAt: string; updatedAt: string }
 
@@ -48,8 +49,9 @@ export function ResumeList({ initial, profileScore, targetRoles }: { initial: Re
 
   return (
     <>
-      <PageHeader title="Resume Builder" description="Create tailored resumes for different roles. All of them stay in sync with your master profile."
-        actions={<Button onClick={() => setCreating(true)}><Plus /> New resume</Button>} />
+      <PageHeader title="My Resumes" description="Upload your existing CV to analyze and improve it, or start a new one from scratch."
+        actions={<Button variant="outline" onClick={() => setCreating(true)}><Plus /> Start from blank</Button>} />
+      <div className="mb-6"><UploadDropzone compact={resumes.length > 0} /></div>
 
       {profileScore < 40 && (
         <Alert variant="warning" className="mb-4 flex items-start gap-2">
@@ -59,8 +61,8 @@ export function ResumeList({ initial, profileScore, targetRoles }: { initial: Re
       )}
 
       {resumes.length === 0 ? (
-        <EmptyState icon={FileText} title="No resume yet" description="Create your first resume from your professional profile. It takes seconds."
-          action={<Button onClick={() => setCreating(true)}><Plus /> Create your first resume</Button>} />
+        <EmptyState icon={FileText} title="No resume yet" description="Upload your CV above to get an ATS score and improvements in seconds — or start from a blank resume."
+          action={<Button variant="outline" onClick={() => setCreating(true)}><Plus /> Start from blank</Button>} />
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {resumes.map((r) => (

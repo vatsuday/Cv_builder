@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { SECTION_KEYS } from "@/features/profile/sections";
+import { contentSchema } from "./content";
 
 export const TEMPLATES = [
+  { id: "ats-professional", name: "ATS Professional", description: "Clean single-column layout that every applicant tracking system parses reliably." },
   { id: "modern", name: "Modern", description: "Clean sans-serif with a colour accent. Good default for most roles." },
   { id: "classic", name: "Classic", description: "Traditional serif layout. Conservative industries, academia." },
   { id: "minimal", name: "Minimal", description: "Maximum whitespace, no decoration. ATS-safest." },
@@ -47,6 +49,7 @@ export const updateResumeSchema = z.object({
   targetRole: z.string().trim().max(100).optional(),
   templateId: z.enum(templateIds).optional(),
   config: resumeConfigSchema.partial().optional(),
+  content: contentSchema.optional(),
 });
 export type UpdateResumeInput = z.infer<typeof updateResumeSchema>;
 

@@ -22,7 +22,7 @@ test.describe("resume builder", () => {
     // Empty state -> create
     await page.goto("/resumes");
     await expect(page.getByText("No resume yet")).toBeVisible();
-    await page.getByRole("button", { name: "Create your first resume" }).click();
+    await page.getByRole("button", { name: "Start from blank" }).first().click();
     await page.getByLabel("Resume name").fill("Java Developer");
     await page.getByLabel("Target role").fill("Java Developer");
     await page.getByText("Classic", { exact: true }).click();
