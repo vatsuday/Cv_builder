@@ -2,7 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   // PDF renderer and the SQLite driver are native/Node-only; keep them out of the bundler.
-  serverExternalPackages: ["@react-pdf/renderer", "better-sqlite3", "pino"],
+  output: "standalone",
+  serverExternalPackages: ["@react-pdf/renderer", "better-sqlite3", "pino", "@prisma/adapter-pg", "pg", "@prisma/adapter-better-sqlite3"],
   poweredByHeader: false,
   async headers() {
     return [

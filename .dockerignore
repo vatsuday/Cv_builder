@@ -1,0 +1,12 @@
+node_modules
+.next
+.git
+*.db
+*.db-journal
+prisma/*.db*
+.env
+.env.*
+test-results
+playwright-report
+tests
+coverage
