@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Download, FileText, Loader2, Printer, RefreshCw, ScanSearch, Sparkles, LayoutTemplate, PencilLine, History, Trash2, Copy } from "lucide-react";
+import { ArrowLeft, FileText, Loader2, RefreshCw, ScanSearch, Sparkles, LayoutTemplate, PencilLine, History, Trash2, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog, Dialog, DialogContent } from "@/components/ui/dialog";
@@ -14,6 +14,10 @@ import { AnalysisPanel } from "@/features/ats/analysis-view";
 import type { AnalysisView } from "@/features/ats/content-service";
 import type { ResumeContent } from "./content";
 import type { ResumeConfig } from "./schemas";
+import { EnhancePanel } from "@/features/enhance/enhance-panel";
+import { TemplatePanel } from "./template-panel";
+import { EditorPanel } from "./editor-panel";
+import { DownloadDialog } from "./download-dialog";
 
 export interface WorkspaceResume { id: string; title: string; templateId: string; config: ResumeConfig; content: ResumeContent; sourceFile: { id: string; originalName: string } | null }
 interface Version { id: string; label: string; createdAt: string }
@@ -26,9 +30,8 @@ const TABS: { id: Tab; label: string; icon: typeof ScanSearch }[] = [
   { id: "edit", label: "Edit", icon: PencilLine },
 ];
 
-export function ResumeWorkspace({ resume: initial, analysis, versions: initialVersions, initialTab = "analyze", panels }: {
+export function ResumeWorkspace({ resume: initial, analysis, versions: initialVersions, initialTab = "analyze" }: {
   resume: WorkspaceResume; analysis: AnalysisView | null; versions: Version[]; initialTab?: Tab;
-  panels?: Partial<Record<Exclude<Tab, "analyze">, React.ReactNode>>;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>(initialTab);
@@ -39,6 +42,8 @@ export function ResumeWorkspace({ resume: initial, analysis, versions: initialVe
   const [showVersions, setShowVersions] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [score, setScore] = useState(analysis?.analysis.score ?? null);
+  // Workspace owns the live content so edits in one tab are visible to the others.
+  const [content, setContent] = useState(initial.content);
   const pdfUrl = `/api/resumes/${initial.id}/pdf`;
 
   function refreshPreview() { setPreviewLoading(true); setPreviewKey((k) => k + 1); }
@@ -71,8 +76,7 @@ export function ResumeWorkspace({ resume: initial, analysis, versions: initialVe
         <Button size="sm" variant="ghost" onClick={() => setShowVersions(true)}><History /> Versions ({versions.length})</Button>
         <Button size="icon" variant="ghost" onClick={duplicate} aria-label="Duplicate resume"><Copy /></Button>
         <Button size="icon" variant="ghost" onClick={() => setConfirmDelete(true)} aria-label="Delete resume"><Trash2 /></Button>
-        <Button asChild size="sm" variant="outline"><a href={pdfUrl} target="_blank" rel="noopener"><Printer /> Print</a></Button>
-        <Button asChild size="sm"><a href={`${pdfUrl}?download=1`}><Download /> Download PDF</a></Button>
+        <DownloadDialog resumeId={initial.id} />
       </div>
 
       <div className="mb-3 flex items-center gap-2 lg:hidden" role="tablist" aria-label="View">
@@ -90,7 +94,9 @@ export function ResumeWorkspace({ resume: initial, analysis, versions: initialVe
             ))}
           </nav>
           {tab === "analyze" && <AnalysisPanel resumeId={initial.id} initial={analysis} onAnalysis={(a) => setScore(a.analysis.score)} />}
-          {tab !== "analyze" && (panels?.[tab] ?? <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">This step is coming next.</div>)}
+          {tab === "enhance" && <EnhancePanel resumeId={initial.id} content={content} onApplied={(c) => { setContent(c); refreshPreview(); }} />}
+          {tab === "template" && <TemplatePanel resumeId={initial.id} templateId={initial.templateId} config={initial.config} onSaved={refreshPreview} />}
+          {tab === "edit" && <EditorPanel resumeId={initial.id} initial={content} onChange={setContent} onSaved={refreshPreview} />}
         </div>
 
         <div className={cn("min-h-[60vh]", mobileView === "work" && "hidden lg:block")}>

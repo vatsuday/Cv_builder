@@ -39,7 +39,8 @@ export class MockProvider implements AiProvider {
   readonly name = "mock";
   async complete(req: AiRequest): Promise<AiCompletion> {
     const last = req.messages[req.messages.length - 1]?.content ?? "";
-    const text = req.system.includes("MODE: improve") ? JSON.stringify(mockImprove(last)) : mockChatReply(req);
+    const jsonMode = req.system.includes("MODE: improve") || req.system.includes("MODE: enhance");
+    const text = jsonMode ? JSON.stringify(mockImprove(last)) : mockChatReply(req);
     return { text, usage: { inputTokens: estimateTokens(req.system + req.messages.map((m) => m.content).join("")), outputTokens: estimateTokens(text) } };
   }
   async stream(req: AiRequest, onDelta: (t: string) => void): Promise<AiCompletion> {

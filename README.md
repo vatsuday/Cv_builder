@@ -1,6 +1,8 @@
-# CareerOS
+# CareerOS — CV / Resume ATS Enhancer
 
-AI-powered career & professional identity platform. One master profile drives resumes, ATS analysis, job matching, LinkedIn/GitHub optimization, portfolio, cover letters, application tracking and an honest AI career assistant.
+Upload your existing CV, get an ATS score with a plain-language breakdown, enhance the wording with AI (which never invents facts), pick a professional template, edit it yourself, and download a polished PDF or DOCX.
+
+**Upload → Analyze → Enhance → Template → Edit → Download.**
 
 ## Stack
 
