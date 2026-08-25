@@ -19,7 +19,7 @@ test.describe("settings & privacy", () => {
   test("preferences, password change, data export, account deletion", async ({ page }) => {
     const email = `settings-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
     await register(page, email);
-    await page.request.post("/api/profile/skills", { data: { name: "Java" } });
+    await page.request.post("/api/resumes", { data: { title: "Export Test" } });
     await page.goto("/settings");
 
     // Preference persists
@@ -44,7 +44,7 @@ test.describe("settings & privacy", () => {
     expect(exp.headers()["content-disposition"]).toContain("careeros-export-");
     const json = await exp.json();
     expect(json.user.email).toBe(email);
-    expect(json.profile.skills.map((s: { name: string }) => s.name)).toContain("Java");
+    expect(json.resumes.map((r: { title: string }) => r.title)).toContain("Export Test");
 
     // Delete account requires password + DELETE, then everything is gone
     await page.getByRole("button", { name: "Delete my account" }).click();

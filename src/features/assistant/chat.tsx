@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { SUGGESTED_PROMPTS, type ChatMessage, type ConversationSummary } from "./schemas";
 
 interface Usage { provider: string; dailyLimit: number; usedToday: number }
-interface Props { conversations: ConversationSummary[]; initialMessages: ChatMessage[]; resumes: { id: string; title: string }[]; jobs: { id: string; title: string; company: string }[]; usage: Usage }
+interface Props { conversations: ConversationSummary[]; initialMessages: ChatMessage[]; resumes: { id: string; title: string }[]; usage: Usage }
 
 /** Minimal, safe markdown: paragraphs, bullet lists, **bold**. No HTML injection. */
 function renderMarkdown(text: string) {
@@ -33,7 +33,7 @@ function inline(s: string) {
   return parts.map((p, i) => (p.startsWith("**") && p.endsWith("**") ? <strong key={i}>{p.slice(2, -2)}</strong> : <span key={i}>{p}</span>));
 }
 
-export function Chat({ conversations: initial, initialMessages, resumes, jobs, usage: initialUsage }: Props) {
+export function Chat({ conversations: initial, initialMessages, resumes, usage: initialUsage }: Props) {
   const [conversations, setConversations] = useState(initial);
   const [activeId, setActiveId] = useState<string | null>(initial[0]?.id ?? null);
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
@@ -42,7 +42,6 @@ export function Chat({ conversations: initial, initialMessages, resumes, jobs, u
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resumeId, setResumeId] = useState("");
-  const [jobId, setJobId] = useState("");
   const [usage, setUsage] = useState(initialUsage);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
@@ -92,7 +91,7 @@ export function Chat({ conversations: initial, initialMessages, resumes, jobs, u
     try {
       const res = await fetch(`/api/ai/conversations/${convId}/messages`, {
         method: "POST", headers: { "Content-Type": "application/json" }, signal: ac.signal,
-        body: JSON.stringify({ content, resumeId: resumeId || undefined, jobId: jobId || undefined }),
+        body: JSON.stringify({ content, resumeId: resumeId || undefined }),
       });
       if (!res.ok || !res.body) {
         let msg = "The AI couldn't reply. Please try again.";
@@ -198,9 +197,6 @@ export function Chat({ conversations: initial, initialMessages, resumes, jobs, u
           <div className="mb-2 flex flex-wrap gap-2 text-xs">
             <select aria-label="Attach resume" value={resumeId} onChange={(e) => setResumeId(e.target.value)} className="h-8 rounded-md border bg-card px-2">
               <option value="">No resume attached</option>{resumes.map((r) => <option key={r.id} value={r.id}>Resume: {r.title}</option>)}
-            </select>
-            <select aria-label="Attach job description" value={jobId} onChange={(e) => setJobId(e.target.value)} className="h-8 max-w-[240px] rounded-md border bg-card px-2">
-              <option value="">No job attached</option>{jobs.map((j) => <option key={j.id} value={j.id}>Job: {j.title}{j.company ? ` · ${j.company}` : ""}</option>)}
             </select>
           </div>
           <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="flex items-end gap-2">

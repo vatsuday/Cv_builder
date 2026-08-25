@@ -15,7 +15,6 @@ export async function registerUser(input: RegisterInput) {
       name: input.name,
       email,
       passwordHash,
-      profile: { create: { email, firstName: input.name.split(" ")[0] ?? "", lastName: input.name.split(" ").slice(1).join(" ") } },
       settings: { create: {} },
     },
     select: { id: true, email: true, name: true },

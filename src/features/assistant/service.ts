@@ -3,10 +3,9 @@ import { AppError, notFound } from "@/lib/errors";
 import { runAi, isMockProvider } from "@/lib/ai";
 import type { AiMessage } from "@/lib/ai/provider";
 import { estimateTokens } from "@/lib/ai/provider";
-import { getFullProfile } from "@/features/profile/service";
-import { getResumeData } from "@/features/resume/service";
-import { resumeToPlainText } from "@/features/resume/build";
-import { buildProfileContext, trimDocument } from "./context";
+import { getResume } from "@/features/resume/service";
+import { latestAnalysis } from "@/features/ats/content-service";
+import { buildResumeContext, trimDocument } from "./context";
 import { chatSystemPrompt, improveSystemPrompt } from "./prompts";
 import type { ImproveInput, ImproveResult, SendMessageInput } from "./schemas";
 
@@ -46,24 +45,23 @@ export async function deleteConversation(userId: string, id: string) {
 }
 
 // ---------- chat ----------
-async function attachmentsFor(userId: string, input: SendMessageInput) {
-  const out: { label: string; text: string }[] = [];
-  if (input.resumeId) {
-    const { resume, data } = await getResumeData(userId, input.resumeId);
-    out.push({ label: `Resume "${resume.title}"`, text: trimDocument(resumeToPlainText(data)) });
+/** The active resume becomes the assistant's grounding context, plus its latest ATS analysis. */
+async function resumeContextFor(userId: string, input: SendMessageInput): Promise<{ context: string; attachments: { label: string; text: string }[] }> {
+  if (!input.resumeId) return { context: "The user hasn't selected a resume. Ask them to upload or open one for specific help.", attachments: [] };
+  const resume = await getResume(userId, input.resumeId);
+  const analysis = await latestAnalysis(userId, input.resumeId).catch(() => null);
+  const attachments: { label: string; text: string }[] = [];
+  if (analysis) {
+    const a = analysis.analysis;
+    attachments.push({ label: "Latest ATS analysis of this resume", text: trimDocument(`Score ${a.score}/100. Breakdown: ${Object.entries(a.breakdown).map(([k, v]) => `${k} ${v}%`).join(", ")}.\nTop issues:\n${a.improve.map((m) => `- ${m}`).join("\n")}`, 800) });
   }
-  if (input.jobId) {
-    const job = await db.jobDescription.findFirst({ where: { id: input.jobId, userId }, select: { title: true, company: true, content: true } });
-    if (!job) throw notFound("Job description");
-    out.push({ label: `Job description: ${job.title}${job.company ? ` at ${job.company}` : ""}`, text: trimDocument(job.content) });
-  }
-  return out;
+  return { context: buildResumeContext(resume.title, resume.content), attachments };
 }
 
 /** Persist the user message, stream the assistant reply, persist it. Returns the stored assistant message. */
 export async function sendMessage(userId: string, conversationId: string, input: SendMessageInput, onDelta: (t: string) => void, signal?: AbortSignal) {
   const conv = await getConversation(userId, conversationId);
-  const [profile, attachments] = await Promise.all([getFullProfile(userId), attachmentsFor(userId, input)]);
+  const { context, attachments } = await resumeContextFor(userId, input);
 
   await db.aiMessage.create({ data: { conversationId, role: "user", content: input.content } });
   if (conv.messages.length === 0) {
@@ -85,7 +83,7 @@ export async function sendMessage(userId: string, conversationId: string, input:
 
   let text = "";
   try {
-    const res = await runAi({ userId, feature: "chat", system: chatSystemPrompt(buildProfileContext(profile), attachments), messages: history, onDelta: (t) => { text += t; onDelta(t); }, signal });
+    const res = await runAi({ userId, feature: "chat", system: chatSystemPrompt(context, attachments), messages: history, onDelta: (t) => { text += t; onDelta(t); }, signal });
     text = res.text || text;
   } catch (e) {
     // Keep whatever streamed before the failure so the user doesn't lose it.

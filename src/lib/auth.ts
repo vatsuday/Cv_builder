@@ -55,12 +55,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   events: {
     async createUser({ user }) {
       if (!user.id) return;
-      // Every user gets an empty master profile + settings immediately.
-      await db.profile.upsert({
-        where: { userId: user.id },
-        create: { userId: user.id, email: user.email ?? "" },
-        update: {},
-      });
+      // OAuth sign-ups get their settings row immediately (credentials users get it at register()).
       await db.userSettings.upsert({ where: { userId: user.id }, create: { userId: user.id }, update: {} });
       logger.info({ userId: user.id }, "user created");
     },

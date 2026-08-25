@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { analyzeContent } from "@/features/ats/analyze-content";
-import { parseJobDescription } from "@/features/ats/analyze";
+import { parseJobDescription } from "@/features/ats/job-parser";
 import { blankContent, type ResumeContent, newId } from "@/features/resume/content";
 
 function strong(): ResumeContent {

@@ -23,20 +23,13 @@ model User {
 
   accounts        Account[]
   sessions        Session[]
-  profile         Profile?
   resumes         Resume[]
   jobDescriptions JobDescription[]
   atsAnalyses     AtsAnalysis[]
-  jobMatches      JobMatch[]
-  coverLetters    CoverLetter[]
-  portfolios      Portfolio[]
-  applications    Application[]
   conversations   AiConversation[]
   aiUsage         AiUsage[]
   auditLogs       AuditLog[]
   settings        UserSettings?
-  linkedin        LinkedinProfile?
-  github          GithubProfile?
   uploads         UploadedFile[]
 }
 
@@ -88,233 +81,6 @@ model UserSettings {
   user         User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
-// ---------- Master Profile ----------
-model Profile {
-  id               String   @id @default(cuid())
-  userId           String   @unique
-  firstName        String   @default("")
-  lastName         String   @default("")
-  headline         String   @default("")
-  email            String   @default("")
-  phone            String   @default("")
-  city             String   @default("")
-  country          String   @default("")
-  summary          String   @default("")
-  objective        String   @default("")
-  targetRoles      String   @default("[]") // JSON string[]
-  targetIndustries String   @default("[]") // JSON string[]
-  interests        String   @default("[]") // JSON string[]
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
-
-  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  educations     Education[]
-  experiences    Experience[]
-  projects       Project[]
-  skills         Skill[]
-  certifications Certification[]
-  achievements   Achievement[]
-  languages      Language[]
-  socialLinks    SocialLink[]
-  volunteering   Volunteer[]
-  publications   Publication[]
-}
-
-model Education {
-  id          String    @id @default(cuid())
-  profileId   String
-  institution String
-  degree      String
-  field       String    @default("")
-  grade       String    @default("")
-  startDate   DateTime?
-  endDate     DateTime?
-  current     Boolean   @default(false)
-  description String    @default("")
-  order       Int       @default(0)
-  enabled     Boolean   @default(true)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  profile     Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
-
-  @@index([profileId, order])
-}
-
-model Experience {
-  id           String    @id @default(cuid())
-  profileId    String
-  kind         String    @default("work") // work | internship
-  company      String
-  title        String
-  location     String    @default("")
-  startDate    DateTime?
-  endDate      DateTime?
-  current      Boolean   @default(false)
-  description  String    @default("")
-  highlights   String    @default("[]") // JSON string[]
-  technologies String    @default("[]") // JSON string[]
-  order        Int       @default(0)
-  enabled      Boolean   @default(true)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-  profile      Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
-
-  @@index([profileId, order])
-}
-
-model Project {
-  id           String    @id @default(cuid())
-  profileId    String
-  name         String
-  role         String    @default("")
-  description  String    @default("")
-  highlights   String    @default("[]")
-  technologies String    @default("[]")
-  url          String    @default("")
-  repoUrl      String    @default("")
-  startDate    DateTime?
-  endDate      DateTime?
-  order        Int       @default(0)
-  enabled      Boolean   @default(true)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-  profile      Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
-
-  @@index([profileId, order])
-}
-
-model Skill {
-  id        String   @id @default(cuid())
-  profileId String
-  name      String
-  category  String   @default("technical") // technical | soft | tool
-  level     String   @default("intermediate") // beginner|intermediate|advanced|expert
-  years     Float?
-  order     Int      @default(0)
-  enabled   Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  profile   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
-
-  @@unique([profileId, name])
-  @@index([profileId, order])
-}
-
-model Certification {
-  id           String    @id @default(cuid())
-  profileId    String
-  name         String
-  issuer       String    @default("")
-  issueDate    DateTime?
-  expiryDate   DateTime?
-  credentialId String    @default("")
-  url          String    @default("")
-  order        Int       @default(0)
-  enabled      Boolean   @default(true)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-  profile      Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
-
-  @@index([profileId, order])
-}
-
-model Achievement {
-  id          String    @id @default(cuid())
-  profileId   String
-  kind        String    @default("achievement") // achievement | award
-  title       String
-  issuer      String    @default("")
-  date        DateTime?
-  description String    @default("")
-  order       Int       @default(0)
-  enabled     Boolean   @default(true)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  profile     Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
-
-  @@index([profileId, order])
-}
-
-model Language {
-  id          String  @id @default(cuid())
-  profileId   String
-  name        String
-  proficiency String  @default("professional") // basic|conversational|professional|native
-  order       Int     @default(0)
-  enabled     Boolean @default(true)
-  profile     Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
-
-  @@index([profileId, order])
-}
-
-model SocialLink {
-  id        String  @id @default(cuid())
-  profileId String
-  platform  String // linkedin | github | portfolio | twitter | other
-  url       String
-  order     Int     @default(0)
-  enabled   Boolean @default(true)
-  profile   Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
-
-  @@index([profileId, order])
-}
-
-model Volunteer {
-  id           String    @id @default(cuid())
-  profileId    String
-  organization String
-  role         String
-  startDate    DateTime?
-  endDate      DateTime?
-  description  String    @default("")
-  order        Int       @default(0)
-  enabled      Boolean   @default(true)
-  profile      Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
-
-  @@index([profileId, order])
-}
-
-model Publication {
-  id        String    @id @default(cuid())
-  profileId String
-  title     String
-  publisher String    @default("")
-  date      DateTime?
-  url       String    @default("")
-  order     Int       @default(0)
-  enabled   Boolean   @default(true)
-  profile   Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
-
-  @@index([profileId, order])
-}
-
-// ---------- Social profiles ----------
-model LinkedinProfile {
-  id         String   @id @default(cuid())
-  userId     String   @unique
-  headline   String   @default("")
-  about      String   @default("")
-  customUrl  String   @default("")
-  skills     String   @default("[]") // JSON string[] as listed on LinkedIn
-  featured   String   @default("[]") // JSON string[] of featured item titles
-  openToWork Boolean  @default(false)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-}
-
-model GithubProfile {
-  id        String    @id @default(cuid())
-  userId    String    @unique
-  username  String
-  snapshot  String    @default("{}") // fetched public data (JSON)
-  analysis  String    @default("{}") // last analysis (JSON)
-  fetchedAt DateTime?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-}
-
 // ---------- Resumes ----------
 model Resume {
   id           String          @id @default(cuid())
@@ -331,7 +97,6 @@ model Resume {
   sourceFile   UploadedFile?   @relation(fields: [sourceFileId], references: [id], onDelete: SetNull)
   versions     ResumeVersion[]
   atsAnalyses  AtsAnalysis[]
-  applications Application[]
 
   @@index([userId])
 }
@@ -342,7 +107,7 @@ model UploadedFile {
   originalName  String
   mimeType      String
   size          Int
-  storagePath   String   // relative to STORAGE_DIR; never user-controlled
+  storagePath   String // relative to STORAGE_DIR; never user-controlled
   extractedText String   @default("")
   createdAt     DateTime @default(now())
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -364,18 +129,16 @@ model ResumeVersion {
 
 // ---------- Jobs / ATS / Matching ----------
 model JobDescription {
-  id           String        @id @default(cuid())
-  userId       String
-  title        String
-  company      String        @default("")
-  url          String        @default("")
-  content      String
-  parsed       String        @default("{}")
-  createdAt    DateTime      @default(now())
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  atsAnalyses  AtsAnalysis[]
-  jobMatches   JobMatch[]
-  coverLetters CoverLetter[]
+  id          String        @id @default(cuid())
+  userId      String
+  title       String
+  company     String        @default("")
+  url         String        @default("")
+  content     String
+  parsed      String        @default("{}")
+  createdAt   DateTime      @default(now())
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  atsAnalyses AtsAnalysis[]
 
   @@index([userId])
 }
@@ -394,70 +157,6 @@ model AtsAnalysis {
   job             JobDescription? @relation(fields: [jobId], references: [id], onDelete: SetNull)
 
   @@index([userId, createdAt])
-}
-
-model JobMatch {
-  id        String         @id @default(cuid())
-  userId    String
-  jobId     String
-  score     Int
-  result    String
-  createdAt DateTime       @default(now())
-  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  job       JobDescription @relation(fields: [jobId], references: [id], onDelete: Cascade)
-
-  @@index([userId, createdAt])
-}
-
-model CoverLetter {
-  id           String          @id @default(cuid())
-  userId       String
-  jobId        String?
-  title        String
-  length       String          @default("standard")
-  content      String
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
-  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  job          JobDescription? @relation(fields: [jobId], references: [id], onDelete: SetNull)
-  applications Application[]
-
-  @@index([userId])
-}
-
-model Portfolio {
-  id         String   @id @default(cuid())
-  userId     String
-  slug       String   @unique
-  templateId String   @default("developer")
-  config     String   @default("{}")
-  published  Boolean  @default(false)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-}
-
-model Application {
-  id            String       @id @default(cuid())
-  userId        String
-  company       String
-  role          String
-  jobUrl        String       @default("")
-  status        String       @default("saved")
-  appliedAt     DateTime?
-  interviewAt   DateTime?
-  notes         String       @default("")
-  resumeId      String?
-  coverLetterId String?
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
-  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  resume        Resume?      @relation(fields: [resumeId], references: [id], onDelete: SetNull)
-  coverLetter   CoverLetter? @relation(fields: [coverLetterId], references: [id], onDelete: SetNull)
-
-  @@index([userId, status])
 }
 
 // ---------- AI ----------

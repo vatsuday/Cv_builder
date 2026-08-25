@@ -26,7 +26,7 @@ test.describe("upload & parse", () => {
     expect(r.data.resume.title).toBe("sample");
     expect(r.data.resume.content.header.name).toBe("Ravi Kumar");
     expect(r.data.resume.content.sections.map((s: { type: string }) => s.type)).toEqual(["summary", "experience", "skills"]);
-    expect(r.data.data.sections.find((s: { key: string }) => s.key === "experiences").items[0].bullets[0]).toContain("billing dashboard");
+    expect(r.data.data.sections.find((s: { key: string }) => s.key === "experience").items[0].bullets[0]).toContain("billing dashboard");
 
     // Original file preserved and downloadable by owner only
     const file = await page.request.get(`/api/uploads/${r.data.resume.sourceFileId}/file`);

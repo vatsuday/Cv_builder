@@ -1,5 +1,5 @@
 import { contentToText, type ResumeContent, type ResumeItem } from "@/features/resume/content";
-import { findSkills, type ParsedJob } from "./analyze";
+import { findSkills, type ParsedJob } from "./job-parser";
 import { ACTION_VERBS } from "./skills-dictionary";
 
 /* Pure ATS analysis over structured resume content. Works without a job description;

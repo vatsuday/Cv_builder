@@ -2,7 +2,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { getResume } from "@/features/resume/service";
 import { parseContent } from "@/features/resume/content";
-import { parseJobDescription, type ParsedJob } from "./analyze";
+import { parseJobDescription, type ParsedJob } from "./job-parser";
 import { analyzeContent, type ContentAnalysis } from "./analyze-content";
 
 export const analyzeRequestSchema = z.object({
