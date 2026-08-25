@@ -20,10 +20,15 @@ function theme(template: TemplateId, accent: string, size: "small" | "normal" | 
   }
 }
 
+/** "https://www.github.com/x/y" -> "github.com" (glyph-safe link label). */
+function hostOf(url: string) {
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return "link"; }
+}
+
 function styles(t: Theme) {
   return StyleSheet.create({
     page: { fontFamily: t.font, fontSize: t.base, lineHeight: 1.35, color: "#1a1a1a", paddingTop: 40, paddingBottom: 44, paddingHorizontal: 44 },
-    name: { fontFamily: t.bold, fontSize: t.base * 2.1, color: t.accent, textAlign: t.headerAlign },
+    name: { fontFamily: t.bold, fontSize: t.base * 2.1, lineHeight: 1.2, marginBottom: 2, color: t.accent, textAlign: t.headerAlign },
     headline: { fontSize: t.base * 1.1, marginTop: 2, textAlign: t.headerAlign, color: "#333" },
     contact: { marginTop: 4, textAlign: t.headerAlign, color: "#444", fontSize: t.base * 0.92 },
     section: { marginTop: 12 },
@@ -74,7 +79,7 @@ export function ResumeDocument({ data, templateId }: { data: ResumeData; templat
               sec.items.map((i) => (
                 <View key={i.id} style={s.item} wrap={false} minPresenceAhead={30}>
                   <View style={s.row}>
-                    <Text style={s.itemTitle}>{i.title}{i.url ? <Link src={i.url} style={s.link}>  ↗</Link> : null}</Text>
+                    <Text style={s.itemTitle}>{i.title}{i.url ? <Link src={i.url} style={s.link}>  ({hostOf(i.url)})</Link> : null}</Text>
                     {i.dateRange ? <Text style={s.date}>{i.dateRange}</Text> : null}
                   </View>
                   {i.subtitle ? <Text style={s.subtitle}>{i.subtitle}</Text> : null}
