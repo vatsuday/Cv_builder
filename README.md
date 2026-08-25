@@ -46,4 +46,4 @@ See `.env.example`. Never commit `.env`. Leave `AUTH_URL` unset in dev; set it i
 
 ## Phases
 
-1. ✅ Audit  2. ✅ Scaffold, design system, auth, shell  3. ✅ Master Profile  4. ✅ Resume Builder + PDF  5. ✅ ATS  6. Job Matcher  7. AI Assistant  8. LinkedIn  9. GitHub  10. Portfolio  11. Cover Letters  12. Career Growth  13. Applications  14–17. Testing, security, performance, deployment
+1. ✅ Audit  2. ✅ Scaffold, design system, auth, shell  3. ✅ Master Profile  4. ✅ Resume Builder + PDF  5. ✅ ATS  6. ✅ Job Matcher  7. AI Assistant  8. LinkedIn  9. GitHub  10. Portfolio  11. Cover Letters  12. Career Growth  13. Applications  14–17. Testing, security, performance, deployment
