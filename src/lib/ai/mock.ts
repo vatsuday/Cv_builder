@@ -41,10 +41,31 @@ export function mockImprove(text: string): { improved: string; why: string[] } {
   return { improved, why };
 }
 
+/** Fact-only cover letter built from the system prompt's profile context. */
+export function mockCoverLetter(req: AiRequest): string {
+  const name = section(req.system, "Name") || "Applicant";
+  const headline = section(req.system, "Headline");
+  const skills = section(req.system, "Skills").split(",").map((s) => s.trim()).filter((s) => s && !s.startsWith("("));
+  const m = req.system.match(/Job description \((.+?) at (.+?)\):/);
+  const role = m?.[1] ?? "the role";
+  const company = m?.[2] ?? "your company";
+  const detailed = req.system.includes("About 400 words");
+  const short = req.system.includes("About 150 words");
+  const exp = req.system.match(/^- (.+?) at (.+?) \(/m);
+  const paras = [
+    `Dear Hiring Manager,`,
+    `I am writing to apply for the ${role} position at ${company}.${headline && !headline.startsWith("(") ? ` I am a ${headline}` : ""}${skills.length ? ` with hands-on experience in ${skills.slice(0, 3).join(", ")}` : ""}.`,
+  ];
+  if (!short) paras.push(exp ? `In my role as ${exp[1]} at ${exp[2]}, I worked on the kind of problems described in your posting, and I would bring that same practical focus to ${company}.` : `I have focused on building a solid foundation in ${skills.slice(0, 2).join(" and ") || "my field"} through projects and study, and I am eager to apply it at ${company}.`);
+  if (detailed) paras.push(`I have not claimed any experience I do not have; where your requirements go beyond my current skills, I am motivated to learn quickly and would welcome the chance to discuss how my background fits.`);
+  paras.push(`Thank you for considering my application. I would welcome the opportunity to discuss how I can contribute to ${company}.`, `Sincerely,\n${name}`);
+  return paras.join("\n\n");
+}
+
 export class MockProvider implements AiProvider {
   readonly name = "mock";
   async complete(req: AiRequest): Promise<AiCompletion> {
-    const text = req.system.includes("MODE: improve") ? JSON.stringify(mockImprove(req.messages[req.messages.length - 1]?.content ?? "")) : mockChatReply(req);
+    const text = req.system.includes("MODE: improve") ? JSON.stringify(mockImprove(req.messages[req.messages.length - 1]?.content ?? "")) : req.system.includes("MODE: cover-letter") ? mockCoverLetter(req) : mockChatReply(req);
     return { text, usage: { inputTokens: estimateTokens(req.system + req.messages.map((m) => m.content).join("")), outputTokens: estimateTokens(text) } };
   }
   async stream(req: AiRequest, onDelta: (t: string) => void): Promise<AiCompletion> {
