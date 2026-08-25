@@ -15,7 +15,7 @@ export default defineConfig({
     url: "http://localhost:3100",
     reuseExistingServer: false,
     timeout: 240_000,
-    env: { DATABASE_URL: "file:./prisma/e2e.db", NODE_ENV: "production", AUTH_RATE_LIMIT: "1000" },
+    env: { DATABASE_URL: "file:./prisma/e2e.db", NODE_ENV: "production", AUTH_RATE_LIMIT: "1000", GITHUB_MOCK: "1" },
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },

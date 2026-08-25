@@ -35,6 +35,8 @@ model User {
   aiUsage         AiUsage[]
   auditLogs       AuditLog[]
   settings        UserSettings?
+  linkedin        LinkedinProfile?
+  github          GithubProfile?
 }
 
 model Account {
@@ -283,6 +285,33 @@ model Publication {
   profile   Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
 
   @@index([profileId, order])
+}
+
+// ---------- Social profiles ----------
+model LinkedinProfile {
+  id         String   @id @default(cuid())
+  userId     String   @unique
+  headline   String   @default("")
+  about      String   @default("")
+  customUrl  String   @default("")
+  skills     String   @default("[]") // JSON string[] as listed on LinkedIn
+  featured   String   @default("[]") // JSON string[] of featured item titles
+  openToWork Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model GithubProfile {
+  id        String    @id @default(cuid())
+  userId    String    @unique
+  username  String
+  snapshot  String    @default("{}") // fetched public data (JSON)
+  analysis  String    @default("{}") // last analysis (JSON)
+  fetchedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 // ---------- Resumes ----------
