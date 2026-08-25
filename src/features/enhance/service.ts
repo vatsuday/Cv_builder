@@ -5,7 +5,7 @@ import { parseContent } from "@/features/resume/content";
 import { collectTargets, type Suggestion, type Target } from "./shared";
 export { collectTargets };
 export type { Suggestion, Target } from "./shared";
-import { enhanceSystemPrompt } from "./prompts";
+import { enhanceBatchSystemPrompt } from "./prompts";
 import { checkFabrication } from "./fabrication";
 
 /* Enhancer: generates per-field improvement suggestions. Nothing is applied until the user
@@ -24,34 +24,59 @@ export const suggestSchema = z.object({
 export type SuggestInput = z.infer<typeof suggestSchema>;
 
 
-async function enhanceOne(userId: string, t: Target, targetRole: string): Promise<Suggestion> {
-  const res = await runAi({ userId, feature: "improve", system: enhanceSystemPrompt(t.field, targetRole || undefined), messages: [{ role: "user", content: t.original }] });
-  let improved = t.original;
-  let why: string[] = [];
-  try {
-    const j = JSON.parse(res.text.match(/\{[\s\S]*\}/)?.[0] ?? "{}") as { improved?: unknown; why?: unknown };
-    if (typeof j.improved === "string" && j.improved.trim()) improved = j.improved.trim().replace(/^[-•*]\s*/, "");
-    if (Array.isArray(j.why)) why = j.why.filter((w): w is string => typeof w === "string").slice(0, 4);
-  } catch { /* keep original */ }
+const BATCH_SIZE = 12;
+const MAX_CONCURRENCY = 4;
 
-  const check = checkFabrication(t.original, improved);
-  let warning: string | null = null;
-  if (!check.ok) {
-    // The model added a fact — reject the suggestion to protect the user.
-    const added = [...check.addedNumbers, ...check.addedClaims].slice(0, 4).join(", ");
-    warning = `The AI added information not in your original (${added}), so this suggestion was blocked. Your text is unchanged.`;
-    improved = t.original;
-    why = [];
-  }
-  return { ...t, improved, why, warning, unchanged: improved === t.original, offline: isMockProvider() };
+/** Enhance one batch of targets in a single AI call. Falls back to originals on parse failure. */
+async function enhanceBatch(userId: string, batch: Target[], targetRole: string, offline: boolean): Promise<Suggestion[]> {
+  const payload = batch.map((t, i) => ({ id: i, field: t.field, text: t.original }));
+  const maxTokens = Math.min(4000, 300 + batch.reduce((a, t) => a + Math.ceil(t.original.length / 3), 0));
+  const res = await runAi({ userId, feature: "improve", system: enhanceBatchSystemPrompt(targetRole || undefined), messages: [{ role: "user", content: JSON.stringify(payload) }], maxTokens });
+
+  const byId = new Map<number, { improved: string; why: string[] }>();
+  try {
+    const arr = JSON.parse(res.text.match(/\[[\s\S]*\]/)?.[0] ?? "[]") as { id?: unknown; improved?: unknown; why?: unknown }[];
+    for (const o of arr) {
+      if (typeof o.id !== "number") continue;
+      const improved = typeof o.improved === "string" ? o.improved.trim().replace(/^[-•*]\s*/, "") : "";
+      const why = Array.isArray(o.why) ? o.why.filter((w): w is string => typeof w === "string").slice(0, 3) : [];
+      byId.set(o.id, { improved, why });
+    }
+  } catch { /* keep originals */ }
+
+  return batch.map((t, i) => {
+    const got = byId.get(i);
+    let improved = got?.improved && got.improved.length ? got.improved : t.original;
+    let why = got?.why ?? [];
+    const check = checkFabrication(t.original, improved);
+    let warning: string | null = null;
+    if (!check.ok) {
+      const added = [...check.addedNumbers, ...check.addedClaims].slice(0, 4).join(", ");
+      warning = `The AI added information not in your original (${added}), so this suggestion was blocked. Your text is unchanged.`;
+      improved = t.original;
+      why = [];
+    }
+    return { ...t, improved, why, warning, unchanged: improved === t.original, offline };
+  });
 }
 
 export async function suggestEnhancements(userId: string, resumeId: string, input: SuggestInput): Promise<Suggestion[]> {
   const resume = await getResume(userId, resumeId);
-  // Sequential to respect the AI rate limiter and keep costs predictable.
-  const out: Suggestion[] = [];
-  for (const t of input.targets) out.push(await enhanceOne(userId, t, resume.targetRole));
-  return out;
+  const offline = isMockProvider();
+  const batches: Target[][] = [];
+  for (let i = 0; i < input.targets.length; i += BATCH_SIZE) batches.push(input.targets.slice(i, i + BATCH_SIZE));
+
+  // Run batches with bounded concurrency (respects the AI rate limiter, keeps latency low).
+  const results: Suggestion[][] = new Array(batches.length);
+  let next = 0;
+  async function worker() {
+    while (next < batches.length) {
+      const idx = next++;
+      results[idx] = await enhanceBatch(userId, batches[idx], resume.targetRole, offline);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(MAX_CONCURRENCY, batches.length) }, worker));
+  return results.flat();
 }
 
 /** Apply accepted suggestions to the content and save as a new "AI Enhanced" version. */

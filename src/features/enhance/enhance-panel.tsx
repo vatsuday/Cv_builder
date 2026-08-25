@@ -66,7 +66,7 @@ export function EnhancePanel({ resumeId, content, onApplied }: { resumeId: strin
         <CardContent>
           {error && <Alert variant="destructive" className="mb-3">{error}</Alert>}
           <p className="mb-3 text-sm text-muted-foreground">{targets.length} item{targets.length === 1 ? "" : "s"} can be enhanced (summary, {content.sections.reduce((a, s) => a + s.items.reduce((b, i) => b + i.bullets.length, 0), 0)} bullets, descriptions).</p>
-          <Button onClick={generate} loading={loading} disabled={targets.length === 0}><Sparkles /> {loading ? "Enhancing…" : "Enhance my CV"}</Button>
+          <Button onClick={generate} loading={loading} disabled={targets.length === 0}><Sparkles /> {loading ? `Enhancing ${targets.length} items…` : "Enhance my CV"}</Button>
         </CardContent>
       </Card>
     );
