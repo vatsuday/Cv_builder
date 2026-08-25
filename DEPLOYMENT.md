@@ -59,4 +59,6 @@ The image runs `prisma migrate deploy` on start, then the standalone Next.js ser
 
 ## Known dependency advisories
 
+- `nodemailer`: upgraded to 9.x (fixes the raw-message SSRF/file-read advisory). The app never uses the `raw` option or file/URL attachments — it sends a fixed plaintext reset link to the user’s own address — so it was not exploitable even on 8.x.
+
 - `deepmerge-ts` (via `prisma` → `@prisma/config`): stack exhaustion on recursive object graphs. Reachable only by the Prisma CLI when loading `prisma.config.ts` (build/migration time), not by the running application. Fix requires Prisma 8 (currently RC). Re-check with `npm audit` when Prisma 8 is stable.
