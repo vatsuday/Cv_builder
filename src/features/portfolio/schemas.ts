@@ -41,5 +41,7 @@ export const publishSchema = z.object({ published: z.boolean() });
 export const RESERVED_SLUGS = new Set(["admin", "api", "login", "register", "dashboard", "profile", "settings", "p", "preview", "www", "support", "help"]);
 
 export function slugify(s: string): string {
-  return s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32) || "me";
+  // Strip combining marks with explicit escapes (literal marks in a regex class get mangled by bundlers).
+  const base = Array.from(s.toLowerCase().normalize("NFKD")).filter((ch) => { const c = ch.charCodeAt(0); return c < 0x300 || c > 0x36f; }).join("");
+  return base.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32) || "me";
 }

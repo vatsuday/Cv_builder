@@ -21,6 +21,12 @@ export function formatDate(d: Date | string | null | undefined, opts: Intl.DateT
   return new Intl.DateTimeFormat(locale, opts).format(date);
 }
 
+/** Keep only keys that were present in the raw request body. Zod applies `.default()` even under `.partial()`,
+ *  so without this a partial PATCH would silently reset omitted fields. */
+export function pickProvided<T extends Record<string, unknown>>(raw: Record<string, unknown>, parsed: T): Partial<T> {
+  return Object.fromEntries(Object.entries(parsed).filter(([k]) => Object.prototype.hasOwnProperty.call(raw, k))) as Partial<T>;
+}
+
 export function clamp(n: number, min = 0, max = 100) {
   return Math.max(min, Math.min(max, n));
 }

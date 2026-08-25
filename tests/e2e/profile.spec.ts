@@ -22,6 +22,11 @@ test.describe("master profile", () => {
     await expect(page.getByRole("status").getByText("Saved", { exact: true })).toBeVisible();
     await page.reload();
     await expect(page.getByLabel("Headline")).toHaveValue("Backend Developer · Java, Spring Boot");
+    // Regression: a partial API update must not wipe other fields
+    await page.request.patch("/api/profile", { data: { city: "Pune" } });
+    const me = await (await page.request.get("/api/profile")).json();
+    expect(me.data.basics.firstName).toBe("Asha");
+    expect(me.data.basics.headline).toBe("Backend Developer · Java, Spring Boot");
 
     // Add experience with a measurable highlight
     const exp = page.locator("#experiences");

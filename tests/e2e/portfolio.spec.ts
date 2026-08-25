@@ -39,7 +39,7 @@ test.describe("portfolio", () => {
 
     // Privacy toggle + template change persist and reflect publicly
     await page.getByLabel("Show my email publicly").check();
-    await page.getByLabel("Developer", { exact: true }).check();
+    await page.getByRole("radio", { name: /^Developer/ }).check();
     await expect(page.getByRole("status").getByText("Saved", { exact: true })).toBeVisible();
     await anon.reload();
     await expect(anon.getByText("divya@example.com")).toBeVisible();
