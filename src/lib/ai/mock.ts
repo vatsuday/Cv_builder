@@ -1,5 +1,6 @@
 import type { AiCompletion, AiProvider, AiRequest } from "./provider";
 import { estimateTokens } from "./provider";
+import { heuristicEvaluate } from "@/features/career/interview";
 
 /* Offline provider: deterministic, context-aware, clearly labelled. Used when no API key is set and in tests.
    It reads the same system prompt/context the real model would get, so the UX is exercised end to end. */
@@ -65,7 +66,14 @@ export function mockCoverLetter(req: AiRequest): string {
 export class MockProvider implements AiProvider {
   readonly name = "mock";
   async complete(req: AiRequest): Promise<AiCompletion> {
-    const text = req.system.includes("MODE: improve") ? JSON.stringify(mockImprove(req.messages[req.messages.length - 1]?.content ?? "")) : req.system.includes("MODE: cover-letter") ? mockCoverLetter(req) : mockChatReply(req);
+    const last = req.messages[req.messages.length - 1]?.content ?? "";
+    const text = req.system.includes("MODE: improve")
+      ? JSON.stringify(mockImprove(last))
+      : req.system.includes("MODE: cover-letter")
+        ? mockCoverLetter(req)
+        : req.system.includes("MODE: interview-eval")
+          ? JSON.stringify(heuristicEvaluate(last.match(/Question: ([\s\S]*?)\n\nAnswer:/)?.[1] ?? "", last.split("\n\nAnswer: ")[1] ?? ""))
+          : mockChatReply(req);
     return { text, usage: { inputTokens: estimateTokens(req.system + req.messages.map((m) => m.content).join("")), outputTokens: estimateTokens(text) } };
   }
   async stream(req: AiRequest, onDelta: (t: string) => void): Promise<AiCompletion> {
