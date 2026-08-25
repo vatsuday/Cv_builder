@@ -32,6 +32,9 @@ export async function ingestUpload(userId: string, file: { name: string; size: n
   const resume = await db.resume.create({ data: { userId, title, sourceFileId: uploaded.id, content: JSON.stringify(content), config: "{}" }, select: { id: true } });
   await db.resumeVersion.create({ data: { resumeId: resume.id, label: "Original (as uploaded)", snapshot: JSON.stringify({ content, templateId: "ats-professional", config: {} }) } });
   await db.auditLog.create({ data: { userId, action: "resume.upload", entity: "resume", entityId: resume.id, meta: JSON.stringify({ kind, size: file.size }) } });
+  // Analyze immediately so the workspace opens with a score.
+  const { runContentAnalysis } = await import("@/features/ats/content-service");
+  await runContentAnalysis(userId, resume.id).catch((e) => logger.warn({ err: (e as Error).message }, "initial analysis failed"));
   logger.info({ userId, resumeId: resume.id, kind, words: text.length }, "resume uploaded");
   return { resumeId: resume.id, fileId: uploaded.id, title, sections: content.sections.length, words: text.split(/\s+/).filter(Boolean).length, warnings };
 }
