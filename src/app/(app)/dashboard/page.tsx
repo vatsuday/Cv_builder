@@ -8,7 +8,6 @@ import { Badge, PageHeader } from "@/components/ui/primitives";
 import { listResumes } from "@/features/resume/service";
 import { latestAnalysis } from "@/features/ats/content-service";
 import { UploadDropzone } from "@/features/upload/upload-dropzone";
-import { scoreTone } from "@/features/ats/analysis-view";
 import { formatDate } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -45,7 +44,7 @@ export default async function DashboardPage() {
                 <CardHeader>
                   <div className="flex items-start justify-between gap-2">
                     <CardTitle className="min-w-0 truncate"><Link href={`/resumes/${r.id}`} className="hover:underline">{r.title}</Link></CardTitle>
-                    {scores[i] !== null && <Badge variant={scores[i]! >= 80 ? "success" : scores[i]! >= 60 ? "warning" : "destructive"} className={scoreTone(scores[i]!)}>ATS {scores[i]}</Badge>}
+                    {scores[i] !== null && <Badge variant={scores[i]! >= 80 ? "success" : scores[i]! >= 60 ? "warning" : "destructive"}>ATS {scores[i]}</Badge>}
                   </div>
                   <CardDescription>Updated {formatDate(r.updatedAt.toISOString(), { day: "numeric", month: "short", year: "numeric" })}</CardDescription>
                 </CardHeader>

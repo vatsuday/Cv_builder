@@ -58,6 +58,12 @@ test.describe("resume workspace: enhance, template, edit, download", () => {
     expect(docx.headers()["content-type"]).toContain("wordprocessingml");
     expect((await docx.body()).subarray(0, 2).toString("latin1")).toBe("PK");
 
+    // DASHBOARD: card for an analyzed resume renders with its ATS badge
+    // (regression: server page called client-only scoreTone and crashed)
+    await page.goto("/dashboard");
+    await expect(page.getByRole("link", { name: "sample" })).toBeVisible();
+    await expect(page.getByText(/^ATS \d+$/)).toBeVisible();
+
     // Versions now include Original + AI Enhanced (+ before snapshots)
     const versions = await (await page.request.get(`/api/resumes/${id}/versions`)).json();
     expect(versions.data.some((v: { label: string }) => v.label === "AI Enhanced")).toBe(true);
