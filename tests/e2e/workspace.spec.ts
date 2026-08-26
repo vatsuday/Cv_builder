@@ -70,6 +70,14 @@ test.describe("resume workspace: enhance, template, edit, download", () => {
     expect(versions.data.some((v: { label: string }) => /Original/.test(v.label))).toBe(true);
   });
 
+  test("sample resume starter creates a ready-to-explore resume", async ({ page }) => {
+    await register(page);
+    await page.getByRole("button", { name: "Try with a sample resume" }).click();
+    await expect(page).toHaveURL(/\/resumes\/[a-z0-9]+/, { timeout: 30_000 });
+    await page.getByRole("tab", { name: "Edit" }).click();
+    await expect(page.getByLabel("Full name").first()).toHaveValue("Diya Agarwal");
+  });
+
   test("enhancer blocks fabricated facts (offline can't add, API guard verified)", async ({ page }) => {
     await register(page);
     const created = await page.request.post("/api/resumes", { data: { title: "Guard Test" } });

@@ -11,8 +11,8 @@ import { Badge } from "@/components/ui/primitives";
 import { apiJson, ApiClientError } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { AnalysisPanel } from "@/features/ats/analysis-view";
-import type { AnalysisView } from "@/features/ats/content-service";
-import type { ResumeContent } from "./content";
+import type { AnalysisView, ScorePoint } from "@/features/ats/content-service";
+import { blankItem, blankSection, type ResumeContent } from "./content";
 import type { ResumeConfig } from "./schemas";
 import { EnhancePanel } from "@/features/enhance/enhance-panel";
 import { TemplatePanel } from "./template-panel";
@@ -30,8 +30,8 @@ const TABS: { id: Tab; label: string; icon: typeof ScanSearch }[] = [
   { id: "edit", label: "Edit", icon: PencilLine },
 ];
 
-export function ResumeWorkspace({ resume: initial, analysis, versions: initialVersions, initialTab = "analyze" }: {
-  resume: WorkspaceResume; analysis: AnalysisView | null; versions: Version[]; initialTab?: Tab;
+export function ResumeWorkspace({ resume: initial, analysis, history, versions: initialVersions, initialTab = "analyze" }: {
+  resume: WorkspaceResume; analysis: AnalysisView | null; history: ScorePoint[]; versions: Version[]; initialTab?: Tab;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>(initialTab);
@@ -57,6 +57,20 @@ export function ResumeWorkspace({ resume: initial, analysis, versions: initialVe
     try { await apiJson.post(`/api/resumes/${initial.id}/versions/${v.id}/restore`, {}); setShowVersions(false); toast.success("Version restored"); router.refresh(); refreshPreview(); }
     catch (e) { toast.error(e instanceof ApiClientError ? e.message : "Couldn't restore."); }
   }
+  /** Fix-it action from the analyzer: append a confirmed skill to the Skills section. */
+  async function addSkill(skill: string) {
+    const next = structuredClone(content);
+    let sec = next.sections.find((s) => s.type === "skills");
+    if (!sec) { sec = blankSection("skills"); next.sections.push(sec); }
+    let item = sec.items[0];
+    if (!item) { item = blankItem(); sec.items.push(item); }
+    if (!item.tags.some((t) => t.toLowerCase() === skill.toLowerCase())) item.tags.push(skill);
+    await apiJson.patch(`/api/resumes/${initial.id}`, { content: next });
+    setContent(next);
+    refreshPreview();
+    toast.success(`Added "${skill}" to Skills — re-analyze to update the match.`);
+  }
+
   async function duplicate() {
     try { const c = await apiJson.post<{ id: string }>(`/api/resumes/${initial.id}/duplicate`, {}); router.push(`/resumes/${c.id}`); }
     catch (e) { toast.error(e instanceof ApiClientError ? e.message : "Couldn't duplicate."); }
@@ -93,7 +107,7 @@ export function ResumeWorkspace({ resume: initial, analysis, versions: initialVe
               </button>
             ))}
           </nav>
-          {tab === "analyze" && <AnalysisPanel resumeId={initial.id} initial={analysis} onAnalysis={(a) => setScore(a.analysis.score)} />}
+          {tab === "analyze" && <AnalysisPanel resumeId={initial.id} initial={analysis} history={history} onAnalysis={(a) => setScore(a.analysis.score)} onAddSkill={addSkill} />}
           {tab === "enhance" && <EnhancePanel resumeId={initial.id} content={content} onApplied={(c) => { setContent(c); refreshPreview(); }} />}
           {tab === "template" && <TemplatePanel resumeId={initial.id} resumeTitle={initial.title} targetRole={initial.targetRole} content={content} templateId={initial.templateId} config={initial.config} onSaved={refreshPreview} />}
           {tab === "edit" && <EditorPanel resumeId={initial.id} initial={content} onChange={setContent} onSaved={refreshPreview} />}

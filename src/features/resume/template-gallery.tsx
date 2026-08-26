@@ -1,23 +1,26 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Eye, Loader2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
 import { TEMPLATES, TEMPLATE_CATEGORIES, type TemplateCategory, type TemplateId } from "./schemas";
-import { TemplateThumb } from "./template-thumb";
+import { TemplatePreviewCard, type PreviewData } from "./template-preview-card";
 
-/* Shared template gallery: filterable cards with spec-driven previews.
-   Preview opens the real PDF rendered with the user's actual resume data
-   (via /api/resumes/:id/pdf?template=) — never dummy data. */
+/* Shared template gallery: filterable cards showing real-text miniature resumes
+   (the user's own data when available, a sample persona otherwise). The Preview
+   button opens the real PDF rendered with the user's actual resume data
+   (via /api/resumes/:id/pdf?template=). */
 
-export function TemplateGallery({ selectedId, recommended, previewResume, onUse, useLabel = "Use template" }: {
+export function TemplateGallery({ selectedId, recommended, previewResume, previewData, onUse, useLabel = "Use template" }: {
   selectedId?: TemplateId | null;
   recommended?: { id: TemplateId; reason: string } | null;
   /** Resume whose real data powers the Preview button; null disables previews. */
   previewResume: { id: string; title: string } | null;
+  /** Render-ready data for the miniature card previews; falls back to a sample persona. */
+  previewData?: PreviewData | null;
   onUse: (id: TemplateId) => void;
   useLabel?: string;
 }) {
@@ -26,6 +29,15 @@ export function TemplateGallery({ selectedId, recommended, previewResume, onUse,
   const [previewLoading, setPreviewLoading] = useState(false);
   const shown = TEMPLATES.filter((t) => filter === "All" || t.category === filter);
   const previewMeta = preview ? TEMPLATES.find((t) => t.id === preview) : null;
+
+  // The PDF iframe swallows key events once focused, so Escape stops reaching the
+  // dialog. Listen at the window level and pull focus back out after the PDF loads.
+  useEffect(() => {
+    if (preview === null) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setPreview(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [preview]);
 
   return (
     <div className="space-y-4">
@@ -48,7 +60,7 @@ export function TemplateGallery({ selectedId, recommended, previewResume, onUse,
           return (
             <li key={t.id}>
               <div className={cn("group flex h-full flex-col rounded-lg border p-3 transition-colors", selected ? "border-primary bg-accent" : "hover:border-muted-foreground/40")}>
-                <TemplateThumb id={t.id} className="mb-2 w-full" />
+                <TemplatePreviewCard id={t.id} data={previewData} className="mb-2 w-full" />
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium leading-tight">{t.name}</span>
                   {t.ats ? <Badge variant="success">ATS ✓</Badge> : <Badge variant="warning">Human-first</Badge>}
@@ -77,12 +89,12 @@ export function TemplateGallery({ selectedId, recommended, previewResume, onUse,
           {preview && previewResume && (
             <div className="relative h-[70vh]">
               {previewLoading && <div className="absolute inset-0 flex items-center justify-center"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>}
-              <iframe title="Template preview" src={`/api/resumes/${previewResume.id}/pdf?template=${preview}#toolbar=0`} className="h-full w-full rounded-md border" onLoad={() => setPreviewLoading(false)} />
+              <iframe title="Template preview" src={`/api/resumes/${previewResume.id}/pdf?template=${preview}#toolbar=0`} className="h-full w-full rounded-md border" onLoad={() => { setPreviewLoading(false); document.getElementById("tpl-preview-close")?.focus(); }} />
             </div>
           )}
           {preview && previewResume && (
             <div className="mt-3 flex justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setPreview(null)}>Close</Button>
+              <Button id="tpl-preview-close" type="button" variant="outline" onClick={() => setPreview(null)}>Close</Button>
               <Button type="button" onClick={() => { onUse(preview); setPreview(null); }}>{useLabel}</Button>
             </div>
           )}

@@ -48,6 +48,7 @@ export function ConfirmDialog({
   confirmLabel = "Delete",
   onConfirm,
   loading,
+  variant = "destructive",
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -56,6 +57,7 @@ export function ConfirmDialog({
   confirmLabel?: string;
   onConfirm: () => void | Promise<void>;
   loading?: boolean;
+  variant?: "destructive" | "default";
 }) {
   return (
     <AlertDialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
@@ -68,7 +70,7 @@ export function ConfirmDialog({
             <AlertDialogPrimitive.Cancel asChild>
               <Button variant="outline">Cancel</Button>
             </AlertDialogPrimitive.Cancel>
-            <Button variant="destructive" loading={loading} onClick={() => void onConfirm()}>
+            <Button variant={variant} loading={loading} onClick={() => void onConfirm()}>
               {confirmLabel}
             </Button>
           </div>

@@ -8,8 +8,9 @@ import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/form-field";
 import { Alert } from "@/components/ui/primitives";
 import { apiJson, ApiClientError } from "@/lib/api-client";
-import { isAtsTemplate, resolveTemplateId, type ResumeConfig, type TemplateId } from "./schemas";
+import { isAtsTemplate, normalizeConfig, resolveTemplateId, type ResumeConfig, type TemplateId } from "./schemas";
 import type { ResumeContent } from "./content";
+import { contentToResumeData } from "./build";
 import { recommendTemplate } from "./recommend";
 import { TemplateGallery } from "./template-gallery";
 
@@ -22,6 +23,7 @@ export function TemplatePanel({ resumeId, resumeTitle, targetRole, content, temp
   const [config, setConfig] = useState(initialConfig);
   const [status, setStatus] = useState<"idle" | "saving" | "saved">("idle");
   const recommended = useMemo(() => recommendTemplate(targetRole, content), [targetRole, content]);
+  const previewData = useMemo(() => contentToResumeData(content, normalizeConfig({})), [content]);
 
   async function save(next: { templateId?: TemplateId; config?: Partial<ResumeConfig> }) {
     const t = next.templateId ?? templateId;
@@ -44,6 +46,7 @@ export function TemplatePanel({ resumeId, resumeTitle, targetRole, content, temp
         selectedId={templateId}
         recommended={recommended}
         previewResume={{ id: resumeId, title: resumeTitle }}
+        previewData={previewData}
         onUse={(id) => save({ templateId: id })}
       />
 

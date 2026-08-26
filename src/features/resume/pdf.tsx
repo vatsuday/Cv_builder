@@ -42,7 +42,11 @@ function theme(template: TemplateId, config: ResumeConfig): Theme {
   const boldWeight = serif ? undefined : hasNoto ? ("bold" as const) : undefined;
   const headFont = spec.font === "mono-head" ? "Courier-Bold" : bold;
   const italicFont = serif ? "Times-Italic" : "Helvetica-Oblique";
-  const accent = spec.accentUse === "none" ? "#111111" : config.accent;
+  // The user's custom accent wins; until they change it from the config default,
+  // each template shows its own signature colour.
+  const CONFIG_DEFAULT_ACCENT = "#2563eb";
+  const chosen = config.accent.toLowerCase() !== CONFIG_DEFAULT_ACCENT ? config.accent : (spec.defaultAccent ?? CONFIG_DEFAULT_ACCENT);
+  const accent = spec.accentUse === "none" ? "#111111" : chosen;
   const margin = config.margins === "narrow" ? 34 : config.margins === "wide" ? 56 : spec.dense ? 38 : 44;
   const gap = (config.spacing === "compact" ? 8 : config.spacing === "relaxed" ? 16 : 12) - (spec.dense ? 2 : 0);
   return { ...spec, font, bold, headFont, boldWeight, italicFont, accent, base, margin, gap };
@@ -58,15 +62,25 @@ function styles(t: Theme, headingStyle: ResumeConfig["headingStyle"]) {
   const underline = headingStyle === "underline" || t.sectionStyle === "underline";
   const ruled = !underline && (t.sectionStyle === "rule" || t.sectionStyle === "thick-rule" || t.sectionStyle === "double-rule");
   const band = t.header === "band";
+  // Full-bleed elements (band header, contact strip, top bar) need the page padding moved inward.
+  const bleed = band || t.contact === "strip" || t.topBar;
   const headingColor = t.accentUse === "none" ? "#111111" : t.accent;
   const capsOnly = t.sectionStyle === "caps-only";
   return StyleSheet.create({
-    page: { fontFamily: t.font, fontSize: t.base, lineHeight: 1.35, color: "#1a1a1a", paddingTop: band ? 0 : t.margin - 4, paddingBottom: t.margin, paddingHorizontal: band ? 0 : t.margin },
+    page: { fontFamily: t.font, fontSize: t.base, lineHeight: 1.35, color: "#1a1a1a", paddingTop: bleed ? 0 : t.margin - 4, paddingBottom: t.margin, paddingHorizontal: bleed ? 0 : t.margin },
+    topBar: { height: 7, backgroundColor: t.accent },
     header: band
       ? { backgroundColor: t.accent, color: "#ffffff", paddingTop: t.margin - 4, paddingBottom: 14, paddingHorizontal: t.margin, marginBottom: 2 }
-      : { paddingBottom: t.headerRule ? 8 : 0, borderBottomWidth: t.headerRule ? 0.8 : 0, borderBottomColor: "#999" },
+      : { paddingBottom: t.headerRule ? 8 : 0, borderBottomWidth: t.headerRule ? 0.8 : 0, borderBottomColor: "#999", ...(bleed ? { paddingTop: t.margin - 12, paddingHorizontal: t.margin } : {}) },
+    contactStrip: { backgroundColor: "#2f3337", color: "#f2f4f7", paddingVertical: 6, paddingHorizontal: t.margin, fontSize: t.base * 0.92, textAlign: t.header === "center" ? "center" : "left", marginBottom: 4 },
     splitRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 12 },
-    body: band ? { paddingHorizontal: t.margin } : {},
+    nameRow: { flexDirection: "row", alignItems: "center", gap: 10, justifyContent: t.header === "center" ? "center" : "flex-start" },
+    monogram: { borderWidth: 1.2, borderColor: band ? "#ffffff" : t.accentUse === "none" ? "#333333" : t.accent, paddingHorizontal: 7, paddingVertical: 5, fontFamily: t.headFont, fontWeight: t.boldWeight, fontSize: t.base * 1.3, color: band ? "#ffffff" : t.accentUse === "none" ? "#333333" : t.accent, letterSpacing: 1 },
+    nameLight: { fontFamily: t.font, color: band ? "#e8edf5" : "#555555" },
+    body: bleed ? { paddingHorizontal: t.margin } : {},
+    labelRow: { flexDirection: "row", gap: 14 },
+    labelCol: { width: "20%" },
+    labelText: { fontFamily: t.headFont, fontWeight: t.boldWeight, fontSize: t.base * 0.95, color: headingColor, textTransform: t.sectionCase === "uppercase" ? "uppercase" : "none", letterSpacing: 0.6 },
     columns: { flexDirection: "row", gap: 18 },
     sidebar: { width: "31%" },
     main: { flex: 1 },
@@ -78,6 +92,7 @@ function styles(t: Theme, headingStyle: ResumeConfig["headingStyle"]) {
     section: { marginTop: t.gap },
     sectionTitle: {
       fontFamily: t.headFont, fontWeight: t.boldWeight,
+      textAlign: t.headingAlign,
       fontSize: t.base * (capsOnly ? 0.95 : t.sectionStyle === "plain" ? 1.2 : 1.15),
       color: capsOnly ? "#555555" : headingColor,
       // Tracking stays <=0.8: wider letterSpacing makes some PDF parsers insert spaces
@@ -126,6 +141,18 @@ function orderSections(sections: RenderSection[], t: Theme): RenderSection[] {
 }
 
 function Skills({ t, s, items }: { t: Theme; s: S; items: { id: string; title: string }[] }) {
+  if (t.skillStyle === "two-col") {
+    // The classic two-column bullet list; each column is a linear stack, so extraction stays in order.
+    const mid = Math.ceil(items.length / 2);
+    const col = (chunk: { id: string; title: string }[]) => (
+      <View style={{ flex: 1 }}>
+        {chunk.map((i) => (
+          <View key={i.id} style={s.bullet}><Text style={s.bulletDot}>{t.bulletChar}</Text><Text style={s.bulletText}>{i.title}</Text></View>
+        ))}
+      </View>
+    );
+    return <View style={{ flexDirection: "row", gap: 16 }}>{col(items.slice(0, mid))}{col(items.slice(mid))}</View>;
+  }
   if (t.skillStyle === "comma") return <Text>{items.map((i) => i.title).join(", ")}</Text>;
   if (t.skillStyle === "chips") return <View style={s.skillsWrap}>{items.map((i) => <Text key={i.id} style={s.chip}>{i.title}</Text>)}</View>;
   if (t.skillStyle === "lines") {
@@ -205,43 +232,75 @@ function Item({ i, t, s, compact }: { i: RenderItem; t: Theme; s: S; compact?: b
 }
 
 function Section({ sec, t, s, compact }: { sec: RenderSection; t: Theme; s: S; compact?: boolean }) {
-  return (
-    <View style={s.section}>
-      <Text style={s.sectionTitle} minPresenceAhead={40}>{sec.title}</Text>
-      {t.sectionStyle === "double-rule" ? <View style={s.doubleRule} /> : null}
+  const content = (
+    <>
       {sec.summaryText ? <Text>{sec.summaryText}</Text> : null}
       {sec.inline
         ? <Skills t={t} s={s} items={sec.items} />
         : sec.items.map((i) => <Item key={i.id} i={i} t={t} s={s} compact={compact} />)}
+    </>
+  );
+
+  // label-left: section name in a narrow gutter column, content beside it.
+  if (t.layout === "label-left") {
+    return (
+      <View style={[s.section, s.labelRow]}>
+        <View style={s.labelCol}><Text style={s.labelText} minPresenceAhead={40}>{sec.title}</Text></View>
+        <View style={{ flex: 1 }}>{content}</View>
+      </View>
+    );
+  }
+
+  return (
+    <View style={s.section}>
+      <Text style={s.sectionTitle} minPresenceAhead={40}>{sec.title}</Text>
+      {t.sectionStyle === "double-rule" ? <View style={s.doubleRule} /> : null}
+      {content}
     </View>
   );
 }
 
 function Header({ data, t, s }: { data: ResumeData; t: Theme; s: S }) {
   const contactBits = [...data.contact, ...data.links.map((l) => l.url.replace(/^https?:\/\/(www\.)?/, ""))];
-  const contact = t.contact === "stack"
-    ? <View>{contactBits.map((c, k) => <Text key={k} style={s.contactStackItem}>{c}</Text>)}</View>
-    : contactBits.length ? <Text style={s.contactLine}>{contactBits.join("  ·  ")}</Text> : null;
+  const inHeaderContact = t.contact === "strip"
+    ? null // rendered as its own full-width strip below the header
+    : t.contact === "stack"
+      ? <View>{contactBits.map((c, k) => <Text key={k} style={s.contactStackItem}>{c}</Text>)}</View>
+      : contactBits.length ? <Text style={s.contactLine}>{contactBits.join("  ·  ")}</Text> : null;
+
+  const name = data.name || "Your Name";
+  const words = name.trim().split(/\s+/);
+  // two-tone: everything before the surname rendered light, surname bold.
+  const nameText = t.nameStyle === "two-tone" && words.length > 1
+    ? <Text style={s.name}><Text style={s.nameLight}>{words.slice(0, -1).join(" ")} </Text>{words[words.length - 1]}</Text>
+    : <Text style={s.name}>{name}</Text>;
+  const initials = words.slice(0, 2).map((w) => w[0]?.toUpperCase() ?? "").join("");
 
   const nameBlock = (
     <View style={{ flexShrink: 1 }}>
-      <Text style={s.name}>{data.name || "Your Name"}</Text>
+      {t.monogram && initials
+        ? <View style={s.nameRow}><Text style={s.monogram}>{initials}</Text><View style={{ flexShrink: 1 }}>{nameText}</View></View>
+        : nameText}
       {t.headerAccentLine ? <View style={s.accentLine} /> : null}
       {data.headline ? <Text style={s.headline}>{data.headline}</Text> : null}
     </View>
   );
 
+  const strip = t.contact === "strip" && contactBits.length
+    ? <Text style={s.contactStrip}>{contactBits.join("    ")}</Text>
+    : null;
+
   if (t.header === "split") {
-    return <View style={s.header}><View style={s.splitRow}>{nameBlock}{contact}</View></View>;
+    return <><View style={s.header}><View style={s.splitRow}>{nameBlock}{inHeaderContact}</View></View>{strip}</>;
   }
-  return <View style={s.header}>{nameBlock}{contact}</View>;
+  return <><View style={s.header}>{nameBlock}{inHeaderContact}</View>{strip}</>;
 }
 
 export function ResumeDocument({ data, templateId }: { data: ResumeData; templateId: TemplateId }) {
   const t = theme(templateId, data.config);
   const s = styles(t, data.config.headingStyle);
   const ordered = orderSections(data.sections, t);
-  const twoCol = t.layout !== "single";
+  const twoCol = t.layout === "sidebar-left" || t.layout === "sidebar-right";
   const sidebarSecs = twoCol ? ordered.filter((x) => SIDEBAR_TYPES.has(x.key)) : [];
   const mainSecs = twoCol ? ordered.filter((x) => !SIDEBAR_TYPES.has(x.key)) : ordered;
   // A sidebar with nothing in it collapses back to single column.
@@ -253,6 +312,7 @@ export function ResumeDocument({ data, templateId }: { data: ResumeData; templat
   return (
     <Document title={`${data.name || "Resume"}`} author={data.name} producer="CareerOS">
       <Page size={data.config.pageSize === "letter" ? "LETTER" : "A4"} style={s.page} wrap>
+        {t.topBar ? <View style={s.topBar} /> : null}
         <Header data={data} t={t} s={s} />
         <View style={s.body}>
           {renderTwoCol

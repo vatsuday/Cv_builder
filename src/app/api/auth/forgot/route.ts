@@ -11,7 +11,7 @@ export async function POST(req: NextRequest) {
     if (!rl.ok) throw new AppError("RATE_LIMITED", `Too many attempts. Try again in ${rl.retryAfterSec}s.`);
     const { email } = await parseBody(req, forgotSchema);
     const proto = req.headers.get("x-forwarded-proto") ?? req.nextUrl.protocol.replace(":", "");
-    const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "localhost:3000";
+    const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "localhost:4000";
     const res = await requestPasswordReset(email, `${proto}://${host}`);
     return ok({ sent: true, ...(res.echo ? { devLink: res.echo } : {}) });
   } catch (err) {

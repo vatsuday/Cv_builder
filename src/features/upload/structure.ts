@@ -15,6 +15,10 @@ const HEADINGS: { type: SectionType; re: RegExp }[] = [
 ];
 
 const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/;
+/** Page furniture PDF extractors leave behind: "Page 1 of 2", "-- 1 of 1 --", "2/3", "Continued…". */
+const PAGE_MARKER = /^\s*[-–—•·|]*\s*((page\s*)?\d{1,3}\s*(of|\/)\s*\d{1,3}|page\s*\d{1,3}|continued(\s+on\s+next\s+page)?)\s*[-–—•·|]*\s*$/i;
+/** A plausible person name has letters in it and is not a date or a number. */
+const NAMEISH = (t: string) => /[a-zA-Z]{2}/.test(t) && !DATE_RANGE.test(t) && !/^\d[\d\s./-]*$/.test(t) && (t.replace(/[^a-zA-Z]/g, "").length / t.length) > 0.5;
 const PHONE = /(\+?\d[\d\s().-]{7,}\d)/;
 const URL = /((https?:\/\/)?(www\.)?[\w-]+\.(com|io|dev|in|org|net|me|co)(\/[^\s|,]*)?)/gi;
 const DATE = /((jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{4}|\b(19|20)\d{2}\b|present|current|till date|ongoing)/i;
@@ -42,7 +46,7 @@ function parseHeader(lines: string[]) {
   for (const l of head) {
     const t = l.trim();
     if (!t || EMAIL.test(t) || PHONE.test(t) || /https?:|www\.|linkedin|github/i.test(t)) continue;
-    if (!name && t.length <= 60 && !/[.,;:]$/.test(t) && t.split(/\s+/).length <= 6 && !classify(t)) { name = t.replace(/\s+/g, " "); continue; }
+    if (!name && t.length <= 60 && !/[.,;:]$/.test(t) && t.split(/\s+/).length <= 6 && !classify(t) && NAMEISH(t)) { name = t.replace(/\s+/g, " "); continue; }
     if (name && !title && t.length <= 100 && !classify(t)) { title = t; break; }
   }
   const locLine = head.find((l) => /\b([A-Z][a-z]+,\s*[A-Z][a-zA-Z ]+)\b/.test(l) && !EMAIL.test(l));
@@ -86,14 +90,17 @@ function parseItems(body: string[], type: SectionType): ResumeItem[] {
   // Skills: turn everything into tags on one item.
   if (type === "skills" || type === "languages") {
     const text = body.join("\n");
-    const tags = [...new Set(text.split(/[\n,•·|;]+/).map((t) => t.replace(/^[^:]{1,30}:\s*/, "").replace(BULLET, "").trim()).filter((t) => t && t.length <= 60))];
+    const tags = [...new Set(text.split(/[\n,•·|;]+/)
+      .map((t) => t.replace(/^[^:]{1,30}:\s*/, "").replace(BULLET, "").replace(/^[-–—\s]+|[-–—\s]+$/g, "").trim())
+      .filter((t) => t && t.length <= 60 && !PAGE_MARKER.test(t)))];
     return tags.length ? [{ id: newId("i"), title: "", subtitle: "", dateRange: "", location: "", description: "", bullets: [], tags }] : [];
   }
   return items;
 }
 
 export function structureText(text: string): ResumeContent {
-  const lines = text.split("\n");
+  // Page furniture is noise for every downstream consumer — drop it before structuring.
+  const lines = text.split("\n").filter((l) => !PAGE_MARKER.test(l));
   // Find heading positions.
   const marks: { idx: number; type: SectionType; title: string }[] = [];
   lines.forEach((l, idx) => { const t = classify(l); if (t) marks.push({ idx, type: t, title: l.trim().replace(/[:\s]+$/, "") }); });

@@ -11,18 +11,21 @@
   --muted-foreground: #64748b;
   --border: #e2e8f0;
   --input: #e2e8f0;
-  --primary: #2563eb;
+  --primary: #4f46e5;
   --primary-foreground: #ffffff;
   --secondary: #f1f5f9;
   --secondary-foreground: #0f172a;
-  --accent: #eff6ff;
-  --accent-foreground: #1d4ed8;
+  --accent: #eef2ff;
+  --accent-foreground: #4338ca;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
   --success: #16a34a;
   --warning: #d97706;
-  --ring: #2563eb;
-  --radius: 0.625rem;
+  --info: #0891b2;
+  --brand-from: #4f46e5;
+  --brand-to: #9333ea;
+  --ring: #4f46e5;
+  --radius: 0.75rem;
 }
 
 .dark {
@@ -34,17 +37,20 @@
   --muted-foreground: #94a3b8;
   --border: #22304d;
   --input: #22304d;
-  --primary: #3b82f6;
+  --primary: #6366f1;
   --primary-foreground: #ffffff;
   --secondary: #1a2540;
   --secondary-foreground: #e2e8f0;
-  --accent: #172554;
-  --accent-foreground: #93c5fd;
+  --accent: #1e1b4b;
+  --accent-foreground: #c7d2fe;
   --destructive: #ef4444;
   --destructive-foreground: #ffffff;
   --success: #22c55e;
   --warning: #f59e0b;
-  --ring: #3b82f6;
+  --info: #22d3ee;
+  --brand-from: #6366f1;
+  --brand-to: #a855f7;
+  --ring: #6366f1;
 }
 
 @theme inline {
@@ -66,7 +72,12 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-brand-from: var(--brand-from);
+  --color-brand-to: var(--brand-to);
   --color-ring: var(--ring);
+  --animate-fade-up: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-float: float 6s ease-in-out infinite;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -83,7 +94,43 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  /* Soft colour wash so pages don't feel like a flat grey sheet. */
+  background-image:
+    radial-gradient(1000px 500px at -10% -10%, color-mix(in oklab, var(--brand-from) 14%, transparent), transparent 60%),
+    radial-gradient(800px 400px at 110% 0%, color-mix(in oklab, var(--brand-to) 12%, transparent), transparent 60%);
+  background-attachment: fixed;
 }
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+/* Utilities shared across pages */
+@utility text-gradient {
+  background-image: linear-gradient(90deg, var(--brand-from), var(--brand-to));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@utility bg-brand {
+  background-image: linear-gradient(135deg, var(--brand-from), var(--brand-to));
+}
+@utility card-hover {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  &:hover { transform: translateY(-2px); box-shadow: 0 12px 30px -12px color-mix(in oklab, var(--brand-from) 45%, transparent); border-color: color-mix(in oklab, var(--brand-from) 35%, var(--border)); }
+}
+/* Staggered entrance for lists: add `stagger` to the parent, children fade up in sequence. */
+.stagger > * { animation: var(--animate-fade-up); }
+.stagger > *:nth-child(2) { animation-delay: 60ms; }
+.stagger > *:nth-child(3) { animation-delay: 120ms; }
+.stagger > *:nth-child(4) { animation-delay: 180ms; }
+.stagger > *:nth-child(5) { animation-delay: 240ms; }
+.stagger > *:nth-child(n + 6) { animation-delay: 300ms; }
 
 /* Visible focus for keyboard users everywhere */
 :focus-visible {

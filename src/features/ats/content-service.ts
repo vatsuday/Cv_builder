@@ -38,6 +38,17 @@ export async function latestAnalysis(userId: string, resumeId: string): Promise<
   return { id: row.id, createdAt: row.createdAt.toISOString(), resumeId, job: row.job ? { id: row.job.id, title: row.job.title, company: row.job.company } : null, analysis };
 }
 
+export interface ScorePoint { score: number; createdAt: string; jobTitle: string | null }
+
+/** Chronological score history for the sparkline (oldest first, capped). */
+export async function analysisHistory(userId: string, resumeId: string, limit = 12): Promise<ScorePoint[]> {
+  const rows = await db.atsAnalysis.findMany({
+    where: { userId, resumeId }, orderBy: { createdAt: "desc" }, take: limit,
+    select: { score: true, createdAt: true, job: { select: { title: true } } },
+  });
+  return rows.reverse().map((r) => ({ score: r.score, createdAt: r.createdAt.toISOString(), jobTitle: r.job?.title ?? null }));
+}
+
 /** Score only (used for before/after comparisons). */
 export function quickScore(contentRaw: unknown, parsed: ParsedJob | null = null): number {
   return analyzeContent(parseContent(contentRaw), parsed).score;

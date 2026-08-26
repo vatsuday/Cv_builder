@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LayoutTemplate } from "lucide-react";
@@ -12,12 +12,24 @@ import { apiJson, ApiClientError } from "@/lib/api-client";
 import type { TemplateId } from "./schemas";
 import { recommendTemplate } from "./recommend";
 import { TemplateGallery } from "./template-gallery";
+import type { PreviewData } from "./template-preview-card";
 
 /** Template library. Applying a template only changes presentation — content is preserved. */
 export function TemplatesLanding({ resumes }: { resumes: { id: string; title: string; targetRole: string }[] }) {
   const router = useRouter();
   const [activeId, setActiveId] = useState(resumes[0]?.id ?? null);
   const active = resumes.find((r) => r.id === activeId) ?? null;
+  // Card previews show the selected resume's real data (sample persona until it loads / with no resume).
+  const [loaded, setLoaded] = useState<{ forId: string; data: PreviewData } | null>(null);
+  useEffect(() => {
+    if (!activeId) return;
+    let stale = false;
+    apiJson.get<{ data: PreviewData }>(`/api/resumes/${activeId}`)
+      .then((r) => { if (!stale) setLoaded({ forId: activeId, data: r.data }); })
+      .catch(() => {});
+    return () => { stale = true; };
+  }, [activeId]);
+  const previewData = activeId && loaded?.forId === activeId ? loaded.data : null;
 
   async function useTemplate(id: TemplateId) {
     if (!active) return;
@@ -46,6 +58,7 @@ export function TemplatesLanding({ resumes }: { resumes: { id: string; title: st
       <TemplateGallery
         recommended={active ? recommendTemplate(active.targetRole) : null}
         previewResume={active}
+        previewData={previewData}
         onUse={useTemplate}
         useLabel="Use template"
       />

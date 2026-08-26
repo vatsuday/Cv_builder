@@ -68,7 +68,7 @@ function expectedSectionOrder(id: TemplateId): ResumeSectionKey[] {
     .map((key, idx) => ({ key, rank: spec.sectionPriority[key] ?? 100 + idx }))
     .sort((a, b) => a.rank - b.rank)
     .map((x) => x.key);
-  if (spec.layout === "single") return ranked;
+  if (spec.layout !== "sidebar-left" && spec.layout !== "sidebar-right") return ranked;
   const side = ranked.filter((k) => SIDEBAR_TYPES.has(k));
   const main = ranked.filter((k) => !SIDEBAR_TYPES.has(k));
   return spec.layout === "sidebar-left" ? [...side, ...main] : [...main, ...side];

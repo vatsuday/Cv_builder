@@ -65,4 +65,35 @@ describe("structureText", () => {
     expect(c.sections[0].type).toBe("custom");
     expect(c.sections[0].text).toContain("kept somewhere");
   });
+  it("never takes a date or number line as the name", () => {
+    const c = structureText("01/2024\nUday Sharma\nFull-Stack Developer\nuday@example.com");
+    expect(c.header.name).toBe("Uday Sharma");
+    expect(c.header.title).toBe("Full-Stack Developer");
+  });
+  it("strips page markers from lines and skills", () => {
+    const c = structureText(`Ravi Kumar
+Developer
+ravi@example.com
+
+SKILLS
+JavaScript, React, -- 1 of 1 --
+Page 1 of 2
+
+EXPERIENCE
+Engineer | Acme
+Jan 2020 - Present
+-- 2 of 2 --
+• Shipped things
+
+EDUCATION
+B.Tech
+2016
+`);
+    const skills = c.sections.find((s) => s.type === "skills")!;
+    expect(skills.items[0].tags).toEqual(["JavaScript", "React"]);
+    const all = JSON.stringify(c);
+    expect(all).not.toMatch(/1 of 1|Page 1|2 of 2/i);
+    // Standalone year lines are dates, not page markers — they must survive.
+    expect(c.sections.find((s) => s.type === "education")!.items[0].dateRange).toBe("2016");
+  });
 });

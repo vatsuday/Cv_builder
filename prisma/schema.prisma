@@ -31,6 +31,7 @@ model User {
   auditLogs       AuditLog[]
   settings        UserSettings?
   uploads         UploadedFile[]
+  jobApplications JobApplication[]
 }
 
 model Account {
@@ -156,6 +157,27 @@ model AtsAnalysis {
   resume          Resume          @relation(fields: [resumeId], references: [id], onDelete: Cascade)
   job             JobDescription? @relation(fields: [jobId], references: [id], onDelete: SetNull)
 
+  @@index([userId, createdAt])
+}
+
+model JobApplication {
+  id         String   @id @default(cuid())
+  userId     String
+  resumeId   String?
+  source     String // remotive | arbeitnow | mock
+  externalId String
+  title      String
+  company    String   @default("")
+  location   String   @default("")
+  url        String
+  matchScore Int      @default(0)
+  status     String   @default("applied") // applied | interviewing | offer | rejected | withdrawn
+  notes      String   @default("")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, source, externalId])
   @@index([userId, createdAt])
 }
 

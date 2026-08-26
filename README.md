@@ -21,7 +21,7 @@ npm run dev
 
 | Script | Purpose |
 |---|---|
-| `npm run dev` | Dev server |
+| `npm run dev` | Dev server on http://localhost:4000 (fixed port so it never clashes with other local apps on 3000) |
 | `npm run check` | typecheck + lint + unit tests + build |
 | `npm run test` | Unit/component tests (Vitest) |
 | `npm run test:e2e` | E2E (Playwright; builds prod server on :3100 with `prisma/e2e.db`) |
