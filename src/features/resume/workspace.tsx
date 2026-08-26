@@ -19,7 +19,7 @@ import { TemplatePanel } from "./template-panel";
 import { EditorPanel } from "./editor-panel";
 import { DownloadDialog } from "./download-dialog";
 
-export interface WorkspaceResume { id: string; title: string; templateId: string; config: ResumeConfig; content: ResumeContent; sourceFile: { id: string; originalName: string } | null }
+export interface WorkspaceResume { id: string; title: string; targetRole: string; templateId: string; config: ResumeConfig; content: ResumeContent; sourceFile: { id: string; originalName: string } | null }
 interface Version { id: string; label: string; createdAt: string }
 export type Tab = "analyze" | "enhance" | "template" | "edit";
 
@@ -95,7 +95,7 @@ export function ResumeWorkspace({ resume: initial, analysis, versions: initialVe
           </nav>
           {tab === "analyze" && <AnalysisPanel resumeId={initial.id} initial={analysis} onAnalysis={(a) => setScore(a.analysis.score)} />}
           {tab === "enhance" && <EnhancePanel resumeId={initial.id} content={content} onApplied={(c) => { setContent(c); refreshPreview(); }} />}
-          {tab === "template" && <TemplatePanel resumeId={initial.id} templateId={initial.templateId} config={initial.config} onSaved={refreshPreview} />}
+          {tab === "template" && <TemplatePanel resumeId={initial.id} resumeTitle={initial.title} targetRole={initial.targetRole} content={content} templateId={initial.templateId} config={initial.config} onSaved={refreshPreview} />}
           {tab === "edit" && <EditorPanel resumeId={initial.id} initial={content} onChange={setContent} onSaved={refreshPreview} />}
         </div>
 

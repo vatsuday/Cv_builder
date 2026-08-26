@@ -46,7 +46,7 @@ test.describe("resume workspace: enhance, template, edit, download", () => {
 
     // TEMPLATE: switch to ATS Classic, persists
     await page.getByRole("tab", { name: "Template" }).click();
-    await page.getByRole("button", { name: /ATS Classic/ }).click();
+    await page.getByRole("button", { name: "Use ATS Classic template" }).click();
     await expect(page.getByText("Saved", { exact: true })).toBeVisible();
 
     // DOWNLOAD: final ATS check + PDF and DOCX both produce real files

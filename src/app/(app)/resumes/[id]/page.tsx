@@ -24,7 +24,7 @@ export default async function ResumePage({ params, searchParams }: { params: Pro
   const initialTab = (["analyze", "enhance", "template", "edit"] as Tab[]).includes(tab as Tab) ? (tab as Tab) : "analyze";
   return (
     <ResumeWorkspace
-      resume={{ id: resume.id, title: resume.title, templateId: resume.templateId, config: resume.config, content: resume.content, sourceFile: resume.sourceFile ? { id: resume.sourceFile.id, originalName: resume.sourceFile.originalName } : null }}
+      resume={{ id: resume.id, title: resume.title, targetRole: resume.targetRole ?? "", templateId: resume.templateId, config: resume.config, content: resume.content, sourceFile: resume.sourceFile ? { id: resume.sourceFile.id, originalName: resume.sourceFile.originalName } : null }}
       analysis={analysis}
       versions={versions.map((v) => ({ ...v, createdAt: v.createdAt.toISOString() }))}
       initialTab={initialTab}
